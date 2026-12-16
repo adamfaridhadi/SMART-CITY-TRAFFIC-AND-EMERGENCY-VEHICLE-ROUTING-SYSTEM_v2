@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shah Alam traffic system v2</title>
+<meta name="claude:search" content="Interactive demo of a data structures and algorithms mini project: a smart city traffic and emergency vehicle routing system on a schematic Shah Alam road map. Play algorithms step by step with the matching Python line highlighted, run a guided presentation with speaker notes, and watch an ambulance drive the Dijkstra route. Styled like a transit metro diagram with bold coloured lines.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#101317,#eef1f5);--mute:light-dark(#5a636e,#9aa4b2);--line:light-dark(#e2e5e9,#262c35);--soft:light-dark(#f4f5f7,#161b22);--red:#e6261f;--blue:light-dark(#0a5cff,#4d8bff);--amber:#ffb400;--green:light-dark(#00a05a,#21c07a);--land:light-dark(#f2f1ec,#12171d);--water:light-dark(#bfe3ee,#17384a);--park:light-dark(#d5ecd0,#16301f);--road:light-dark(#ffffff,#2d3440);--casing:light-dark(#c3c8d0,#454e5c);--hi:light-dark(#fff3c4,#3a3216);--mono:"JetBrains Mono",ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:150px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;padding:9px 16px;border-radius:999px;border:2px solid var(--ink);background:var(--bg);font-weight:700;font-size:15px}
+button:hover{background:var(--soft)}
+button.solid{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input,select{min-height:44px;font-size:16px;padding:8px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);width:100%}
+label{font-size:13px;font-weight:600;color:var(--mute);display:block;margin-bottom:4px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,3vw)}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;font-weight:800;margin:0 0 14px;letter-spacing:-.02em}
+h2{font-size:clamp(28px,3.4vw,38px);line-height:1.08;font-weight:800;margin:0 0 8px;letter-spacing:-.01em}
+h3{font-size:18px;font-weight:800;margin:0 0 8px}
+p{margin:0 0 12px}
+.mute{color:var(--mute)}
+.mono{font-family:var(--mono)}
+.scroll{overflow-x:auto}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:20px}
+.panel{border:2px solid var(--line);border-radius:18px;padding:clamp(14px,2vw,22px);background:var(--bg)}
+svg text{font-family:Figtree,system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:2px solid var(--line)}
+.hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-block:10px 4px}
+.hd b{font-size:17px;font-weight:800}
+.metro{display:flex;overflow-x:auto;padding:8px 0 10px;margin:0;list-style:none}
+.metro li{flex:1 0 120px;position:relative}
+.metro li::before{content:"";position:absolute;left:0;right:0;top:13px;height:8px;background:var(--c)}
+.metro li:first-child::before{left:50%}.metro li:last-child::before{right:50%}
+.metro a{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:var(--mute);font-weight:700;font-size:14px;padding-bottom:2px}
+.metro a i{width:34px;height:34px;border-radius:50%;background:var(--bg);border:7px solid var(--c);display:block}
+.metro a[aria-current]{color:var(--ink)}
+.metro a[aria-current] i{background:var(--c);box-shadow:0 0 0 4px var(--bg),0 0 0 7px var(--c)}
+</style>
+<header>
+  <div class="wrap hd"><b>ECE532 · Smart City Traffic &amp; Emergency Vehicle Routing System</b>
+    <div class="row"><button id="demoBtn" class="solid">▶ Guided demo</button></div></div>
+  <div class="wrap"><ol class="metro" id="metro">
+    <li style="--c:var(--ink)"><a href="#overview"><i></i>Overview</a></li>
+    <li style="--c:var(--red)"><a href="#auth"><i></i>Login</a></li>
+    <li style="--c:var(--blue)"><a href="#list"><i></i>Task 1 · List</a></li>
+    <li style="--c:var(--amber)"><a href="#tree"><i></i>Task 2 · Tree</a></li>
+    <li style="--c:var(--green)"><a href="#map"><i></i>Task 3 · Map</a></li>
+    <li style="--c:var(--ink)"><a href="#report"><i></i>Report</a></li>
+  </ol></div>
+</header>
+
+<main>
+<!-- ===== OVERVIEW ===== -->
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:center;padding-block:28px}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.big{font-size:19px;line-height:1.5}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0;border-top:2px solid var(--ink);margin-top:8px}
+.figs div{padding:14px 12px 4px 0}
+.figs b{display:block;font-size:clamp(28px,3vw,38px);font-weight:800;line-height:1.1}
+.figs span{font-size:14px;color:var(--mute)}
+</style>
+<section id="v-overview" data-view class="wrap">
+  <div class="hero">
+    <div>
+      <h1>Faster ambulances through Shah Alam, worked out with a linked list, a tree and a graph</h1>
+      <p class="big mute">540 IoT sensor readings from 12 intersections in six Seksyen around UiTM Shah Alam flow through three data structures. The system ranks congestion, finds bottlenecks by Seksyen, and routes emergency vehicles around jams and closed roads.</p>
+      <div class="row" style="margin:18px 0 8px"><button class="solid" id="demoBtn2">▶ Start guided demo</button><button data-go="map">Open the road map</button></div>
+      <p class="mute" style="font-size:14px">Place names are real; readings, distances and speeds are simulated with the project's fixed seed (532). Map is schematic, not to scale.</p>
+    </div>
+    <div class="scroll"><svg id="ovMap" viewBox="0 0 1140 600" style="width:100%;min-width:560px;display:block;border-radius:18px"></svg></div>
+  </div>
+  <div class="figs" id="figs"></div>
+</section>
+
+<!-- ===== PLAYER (shared styles) ===== -->
+<style>
+.player{border:2px solid var(--ink);border-radius:18px;overflow:hidden;margin-top:16px}
+.pbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:2px solid var(--line)}
+.pbar button{min-width:48px;padding:8px 12px}
+.pbar .prog{flex:1 1 160px;height:8px;background:var(--soft);border-radius:4px;overflow:hidden}
+.pbar .prog i{display:block;height:100%;width:0;background:var(--c,var(--blue))}
+.pbar select{width:auto}
+.pmsg{padding:12px 14px;font-weight:600;min-height:52px;border-bottom:2px solid var(--line)}
+.pdata{padding:8px 14px;font:13px/1.5 var(--mono);color:var(--mute);border-bottom:2px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
+.code{max-height:300px;overflow:auto;background:var(--soft);font:13px/1.65 var(--mono);padding:8px 0}
+.code div{white-space:pre;padding:0 14px 0 0;display:flex}
+.code div span{flex:none;width:44px;text-align:right;padding-right:12px;color:var(--mute);user-select:none}
+.code div.on{background:var(--hi);box-shadow:inset 4px 0 var(--c,var(--blue))}
+.cfile{padding:8px 14px;font:600 13px var(--mono);border-bottom:2px solid var(--line);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+</style>
+
+<!-- ===== AUTH ===== -->
+<style>
+.stations{display:grid;gap:0;margin-top:6px}
+.st{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px}
+.st i{width:22px;height:22px;border-radius:50%;border:5px solid var(--red);background:var(--bg);margin:4px 6px 0;position:relative}
+.st:not(:last-child) i::after{content:"";position:absolute;left:3px;top:17px;width:6px;height:64px;background:var(--red)}
+.st div{padding-bottom:18px}
+.st b{display:block;font-size:14px}
+.st code{font:13px/1.5 var(--mono);overflow-wrap:anywhere;color:var(--mute)}
+.res{border-radius:12px;padding:12px 14px;font-weight:600;margin-top:12px;border:2px solid}
+.ok{border-color:var(--green);color:var(--green)}
+.bad{border-color:var(--red);color:var(--red)}
+.buckets{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin-top:8px}
+.bk{border:2px solid var(--line);border-radius:10px;padding:6px;min-height:50px;font:12px var(--mono);color:var(--mute)}
+.bk.on{border-color:var(--red);background:var(--soft)}
+.bk b{display:block;color:var(--ink);overflow-wrap:anywhere}
+</style>
+<section id="v-auth" data-view hidden class="wrap" style="padding-block:28px">
+  <h2>Operators log in with a salted SHA-256 hash</h2>
+  <p class="mute big">The password itself is never stored. auth.py keeps a random salt and the hash in a 31-bucket hash table.</p>
+  <div class="grid2" style="margin-top:16px">
+    <div class="panel">
+      <div class="row">
+        <div style="flex:1 1 180px"><label for="aUser">Username</label><input id="aUser" class="mono" value="admin" autocomplete="off"></div>
+        <div style="flex:1 1 180px"><label for="aPass">Password</label><input id="aPass" class="mono" value="Admin@532" autocomplete="off"></div>
+      </div>
+      <div class="row" style="margin-top:12px"><button class="solid" id="loginBtn">Log in</button><button id="regBtn">Register operator</button><button id="unlockBtn">Reset attempts</button></div>
+      <div id="authRes" class="res" hidden></div>
+      <h3 style="margin-top:20px">Hash table · 31 buckets, separate chaining</h3>
+      <div class="buckets" id="buckets"></div>
+    </div>
+    <div class="panel">
+      <h3>What happens on Log in</h3>
+      <div class="stations">
+        <div class="st"><i></i><div><b>1 · Find the bucket</b><code id="hB">–</code></div></div>
+        <div class="st"><i></i><div><b>2 · Read the stored salt</b><code id="hS">–</code></div></div>
+        <div class="st"><i></i><div><b>3 · SHA-256(salt + typed password)</b><code id="hC">–</code></div></div>
+        <div class="st"><i></i><div><b>4 · Compare with the stored hash</b><code id="hH">–</code></div></div>
+      </div>
+      <div class="player" style="--c:var(--red)"><div class="cfile" id="authFile"></div><div class="code" id="authCode"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== TASK 1 ===== -->
+<style>
+.chain{display:flex;align-items:center;gap:4px;padding:30px 4px 14px;min-height:190px}
+.nd{flex:none;width:168px;border:2px solid var(--line);border-radius:14px;padding:9px 11px;background:var(--bg);position:relative;transition:transform .25s,border-color .25s}
+.nd .tg{position:absolute;top:-26px;left:8px;display:flex;gap:4px}
+.nd .tg em{font:700 11px var(--mono);font-style:normal;padding:2px 7px;border-radius:999px;background:var(--ink);color:var(--bg)}
+.nd .tg em.p{background:var(--blue);color:#fff}
+.nd b{font:600 13px var(--mono);color:var(--blue)}
+.nd .n{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nd .m{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.nd.hi{border-color:var(--blue);transform:translateY(-4px)}
+.nd.new{border-color:var(--green);border-style:dashed}
+.nd.new.lk{border-style:solid;background:light-dark(#e9f8f0,#10291c)}
+.nd.cut{border-color:var(--red);border-style:dashed;opacity:.75}
+.ar{flex:none;font:700 15px var(--mono);color:var(--mute)}
+.ar.sk{color:var(--red)}
+.gap{flex:none;border:2px dashed var(--line);border-radius:14px;padding:22px 10px;font:13px var(--mono);color:var(--mute);text-align:center;width:110px}
+.cg{font:700 12px var(--mono);padding:1px 6px;border-radius:6px;color:#fff}
+.ms{display:grid;gap:10px;margin-top:4px}
+.ms div{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:36px}
+.ms div>b{width:74px;font-size:13px;color:var(--mute)}
+.chip{font:600 13px var(--mono);border:2px solid var(--line);border-radius:999px;padding:3px 10px}
+.chip.cmp{border-color:var(--blue);background:var(--soft)}
+.bars{display:grid;gap:10px;margin-top:10px}
+.bar{display:grid;grid-template-columns:110px minmax(0,1fr) 140px;gap:10px;align-items:center;font-size:14px}
+.bar div{height:26px;background:var(--soft);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%}
+.bar span{font:600 14px var(--mono);text-align:right}
+</style>
+<section id="v-list" data-view hidden class="wrap" style="padding-block:28px">
+  <h2>Task 1 · The sensor log is a singly linked list</h2>
+  <p class="mute big">New reports join at the tail and the oldest leave from the head. Every add, delete and sort below plays step by step against the real Python code.</p>
+  <div class="grid2 ctrl" style="margin-top:12px">
+    <div class="panel">
+      <h3>Add a node</h3>
+      <div class="row">
+        <div style="flex:2 1 220px"><label for="inSensor">Sensor</label><select id="inSensor"></select></div>
+        <div style="flex:1 1 90px"><label for="inCong">Congestion %</label><input id="inCong" type="number" min="0" max="100" value="88"></div>
+        <div style="flex:1 1 140px"><label for="inInc">Incident</label><select id="inInc"></select></div>
+        <div style="flex:1 1 90px"><label for="inPos">Middle position</label><input id="inPos" type="number" min="2" value="4"></div>
+      </div>
+      <div class="row" style="margin-top:10px"><button data-ins="head">+ Beginning</button><button data-ins="mid">+ Middle</button><button data-ins="end">+ End</button></div>
+    </div>
+    <div class="panel">
+      <h3>Delete a node</h3>
+      <div class="row"><div style="flex:1 1 200px"><label for="delId">Record ID (middle delete)</label><input id="delId" class="mono"></div></div>
+      <div class="row" style="margin-top:10px"><button data-del="head">− Beginning</button><button data-del="mid">− Middle</button><button data-del="end">− End</button></div>
+    </div>
+  </div>
+  <div class="panel" id="chainPanel" style="margin-top:16px">
+    <div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Pointer chain · <span id="llSize">540</span> nodes <span class="mute" style="font-weight:500">(first 8 and the tail shown)</span></h3>
+      <div class="row"><button id="msBtn">Merge sort, step by step (8 nodes)</button><button class="solid" id="sortBtn">Sort all by congestion</button><button id="llReset">Reload CSV</button></div></div>
+    <div class="scroll"><div class="chain" id="chain"></div></div>
+    <div class="ms" id="msView" hidden></div>
+    <div class="bars" id="bars"></div>
+  </div>
+  <div class="player" id="p1" style="--c:var(--blue)"></div>
+</section>
+
+<!-- ===== TASK 2 ===== -->
+<style>
+.bn{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:14px;margin-bottom:6px}
+.bn div{height:24px;background:var(--soft);border-radius:6px;position:relative;overflow:hidden}
+.bn div i{position:absolute;inset:0 auto 0 0;background:var(--amber)}
+.bn div span{position:relative;padding-left:8px;line-height:24px;font-weight:600}
+</style>
+<section id="v-tree" data-view hidden class="wrap" style="padding-block:28px">
+  <h2>Task 2 · Shah Alam as a tree: City → Seksyen → Intersection → Sensor</h2>
+  <p class="mute big" id="treeInfo"></p>
+  <div class="row" style="margin:6px 0 12px"><button data-trav="pre">Pre-order</button><button data-trav="post">Post-order</button><button data-trav="level">Level-order</button><button id="rebuild">Rebuild from list</button></div>
+  <div class="panel scroll" style="padding:8px"><svg id="treeSvg" style="width:100%;min-width:780px;display:block"></svg></div>
+  <div class="player" id="p2" style="--c:var(--amber)"></div>
+  <div class="grid2" style="margin-top:20px">
+    <div class="panel">
+      <h3>DFS search by name</h3>
+      <div class="row"><div style="flex:1 1 180px"><label for="dfsQ">Name contains</label><input id="dfsQ" value="i-City"></div><button class="solid" id="dfsBtn">Search</button></div>
+      <h3 style="margin-top:20px">Bottlenecks ≥ <span id="thV">60</span>% congestion</h3>
+      <input id="th" type="range" min="30" max="80" value="60" aria-label="Congestion threshold" style="padding:0;border:0;min-height:32px">
+      <div id="bnOut" style="margin-top:10px"></div>
+    </div>
+    <div class="panel">
+      <h3>Sensor binary search tree (key = sensor ID)</h3>
+      <p class="mute" style="font-size:14px" id="bstInfo"></p>
+      <div class="row"><div style="flex:1 1 160px"><label for="bstQ">Sensor ID</label><input id="bstQ" class="mono" value="S07-J2-CAM"></div><button class="solid" id="bstBtn">Binary search</button><button id="inBtn">In-order</button></div>
+      <div class="scroll" style="margin-top:10px"><svg id="bstSvg" style="width:100%;min-width:540px;display:block"></svg></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== TASK 3 ===== -->
+<style>
+.mapwrap{position:relative;border:2px solid var(--ink);border-radius:18px;overflow:hidden}
+.clock{position:absolute;left:12px;top:12px;background:var(--bg);border:2px solid var(--ink);border-radius:12px;padding:6px 12px;font:700 14px var(--mono)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips button{min-height:36px;padding:5px 12px;font-size:13px;border-width:2px;border-color:var(--line);font-weight:600}
+.algs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.algs button{border-color:var(--c);color:var(--ink)}
+.algs button:hover{background:var(--c);color:#fff}
+.road{cursor:pointer}
+@keyframes blink{50%{opacity:.2}}
+.siren{animation:blink .5s infinite}
+</style>
+<section id="v-map" data-view hidden class="wrap" style="padding-block:28px">
+  <h2>Task 3 · Road network and emergency routing</h2>
+  <p class="mute big">12 intersections and 17 roads in an adjacency list. Road colour is live traffic from the sensor log. <b style="color:var(--ink)">Click a road to close it</b> for an accident, flood or roadworks.</p>
+  <div class="grid2 ctrl" style="margin-bottom:14px">
+    <div class="panel">
+      <div class="row"><div style="flex:1 1 180px"><label for="gFrom">From (base)</label><select id="gFrom"></select></div><div style="flex:1 1 180px"><label for="gTo">To (incident)</label><select id="gTo"></select></div></div>
+      <div class="mute" style="font-size:13px;margin-top:8px">Incidents reported in the sensor log</div>
+      <div class="chips" id="incChips"></div>
+    </div>
+    <div class="panel">
+      <h3>2 searches + 3 greedy methods</h3>
+      <div class="algs">
+        <button data-alg="bfs" style="--c:var(--blue)">BFS · route check</button>
+        <button data-alg="dfs" style="--c:var(--blue)">DFS · reachable</button>
+        <button data-alg="dij" style="--c:var(--red)">Dijkstra · fastest</button>
+        <button data-alg="prim" style="--c:var(--green)">Prim · cable</button>
+        <button data-alg="kru" style="--c:var(--amber)">Kruskal · cable</button>
+        <button id="gReset">Reopen all roads</button>
+      </div>
+    </div>
+  </div>
+  <div class="mapwrap scroll"><svg id="map" viewBox="0 0 1140 600" style="width:100%;min-width:860px;display:block"></svg><div class="clock" id="clock" hidden></div></div>
+  <div class="player" id="p3" style="--c:var(--green)"></div>
+</section>
+
+<!-- ===== REPORT ===== -->
+<section id="v-report" data-view hidden class="wrap" style="padding-block:28px">
+  <h2>Output report</h2>
+  <p class="mute big">traffic_system_report.txt, written from the current state of the list, tree and graph.</p>
+  <div class="row" style="margin-bottom:12px"><button class="solid" id="copyRep">Copy report</button></div>
+  <pre id="rep" class="panel scroll" style="font:13px/1.6 var(--mono);margin:0;background:var(--soft)"></pre>
+</section>
+</main>
+
+<!-- ===== DEMO PANEL ===== -->
+<style>
+#demo{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);width:min(1180px,calc(100% - 20px));z-index:40;background:var(--bg);border:3px solid var(--ink);border-radius:18px;box-shadow:0 12px 40px rgb(0 0 0/.25);padding:10px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center}
+#demo .top{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;grid-column:1}
+#demo .row{grid-column:2;grid-row:1/3;flex-wrap:nowrap}
+#demo .row button{min-height:40px;padding:6px 12px;font-size:14px}
+@media(max-width:760px){#demo{grid-template-columns:minmax(0,1fr)}#demo .row{grid-column:1;grid-row:auto;flex-wrap:wrap}}
+body.demoing .ctrl,body.demoing [data-view]>p.big{display:none}
+#demo .dots{display:flex;gap:4px;flex-wrap:wrap}
+#demo .dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+#demo .dots i.on{background:var(--ink)}
+#demo .say{font-size:15.5px;line-height:1.45;margin:0;max-height:22vh;overflow:auto;grid-column:1}
+#demo .say small{font-size:13px;font-weight:800;color:var(--mute);margin-right:6px}
+body.demoing main{padding-bottom:200px}
+#toast{position:fixed;right:14px;top:140px;z-index:50;display:grid;gap:6px}
+#toast div{background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 14px;font-size:14px;font-weight:600}
+</style>
+<div id="demo" hidden>
+  <div class="top"><b id="dTitle"></b><div class="dots" id="dDots"></div></div>
+  <div class="say"><small>Say this:</small><span id="dSay"></span></div>
+  <div class="row"><button id="dPrev">◀ Back</button><button class="solid" id="dNext">Next ▶</button><button id="dAuto">Auto: off</button><button id="dExit">Exit demo</button></div>
+</div>
+<div id="toast" aria-live="polite"></div>
+
+<script>
+{
+const D = {"types":["CCTV Camera","Inductive Loop","Radar"],"incs":["None","Accident","Flash Flood","Roadworks","Vehicle Breakdown"],"nodes":[{"n":"Fire & Rescue Station","d":"Seksyen 4","x":1000,"y":300,"p":"n"},{"n":"Hospital Shah Alam","d":"Seksyen 7","x":170,"y":320,"p":"w"},{"n":"Seksyen 2 Shops","d":"Seksyen 2","x":830,"y":270,"p":"s"},{"n":"Seksyen 2 Roundabout","d":"Seksyen 2","x":670,"y":320,"p":"w"},{"n":"Masjid Sultan Salahuddin","d":"Seksyen 14","x":720,"y":440,"p":"e"},{"n":"Stadium Shah Alam","d":"Seksyen 13","x":300,"y":450,"p":"w"},{"n":"Persiaran Ilmu Junction","d":"Seksyen 1","x":640,"y":140,"p":"n"},{"n":"AEON Mall Junction","d":"Seksyen 13","x":400,"y":545,"p":"s"},{"n":"Tasik Shah Alam","d":"Seksyen 14","x":600,"y":520,"p":"s"},{"n":"UiTM Main Gate","d":"Seksyen 1","x":510,"y":260,"p":"w"},{"n":"i-City Junction","d":"Seksyen 7","x":330,"y":180,"p":"n"},{"n":"Seksyen 4 Junction","d":"Seksyen 4","x":890,"y":130,"p":"n"}],"recs":[["R0001","S04-J2-LOOP","Seksyen 4","Fire & Rescue Station",1,"2026-12-05 12:23",152,52.6,32,0],["R0002","S07-J2-LOOP","Seksyen 7","Hospital Shah Alam",1,"2026-12-05 06:23",204,47.0,40,2],["R0003","S04-J2-CAM","Seksyen 4","Fire & Rescue Station",0,"2026-12-05 08:21",346,23.2,74,2],["R0004","S02-J2-RAD","Seksyen 2","Seksyen 2 Shops",2,"2026-12-06 10:56",221,40.7,49,1],["R0005","S02-J1-LOOP","Seksyen 2","Seksyen 2 Roundabout",1,"2026-12-04 20:52",296,30.9,63,0],["R0006","S04-J2-RAD","Seksyen 4","Fire & Rescue Station",2,"2026-12-02 13:34",106,61.7,19,0],["R0007","S14-J1-RAD","Seksyen 14","Masjid Sultan Salahuddin",2,"2026-12-04 17:46",255,39.3,51,0],["R0008","S04-J2-RAD","Seksyen 4","Fire & Rescue Station",2,"2026-12-05 20:22",122,56.8,26,3],["R0009","S02-J1-CAM","Seksyen 2","Seksyen 2 Roundabout",0,"2026-12-06 19:25",297,30.2,64,4],["R0010","S13-J1-CAM","Seksyen 13","Stadium Shah Alam",0,"2026-12-03 08:15",404,18.3,81,0],["R0011","S01-J2-RAD","Seksyen 1","Persiaran Ilmu Junction",2,"2026-12-01 17:52",265,35.1,57,0],["R0012","S13-J2-LOOP","Seksyen 13","AEON Mall Junction",1,"2026-12-01 20:46",381,16.2,84,1],["R0013","S07-J2-LOOP","Seksyen 7","Hospital Shah Alam",1,"2026-12-07 14:44",125,61.0,20,0],["R0014","S13-J2-CAM","Seksyen 13","AEON Mall Junction",0,"2026-12-01 16:59",337,26.0,70,4],["R0015","S07-J2-LOOP","Seksyen 7","Hospital Shah Alam",1,"2026-12-07 14:11",200,45.6,42,0],["R0016","S14-J2-LOOP","Seksyen 14","Tasik Shah Alam",1,"2026-12-02 15:32",147,56.1,27,0],["R0017","S01-J1-RAD","Seksyen 1","UiTM Main Gate",2,"2026-12-01 08:22",400,13.4,88,0],["R0018","S02-J1-LOOP","Seksyen 2","Seksyen 2 Roundabout",1,"2026-12-06 18:39",395,15.5,85,0],["R0019","S13-J2-RAD","Seksyen 13","AEON Mall Junction",2,"2026-12-03 22:04",351,24.6,72,3],["R0020","S02-J1-LOOP","Seksyen 2","Seksyen 2 Roundabout",1,"2026-12-04 06:12",304,30.2,64,0],["R0021","S04-J2-CAM","Seksyen 4","Fire & Rescue Station",0,"2026-12-05 18:05",235,43.5,45,0],["R0022","S04-J2-CAM","Seksyen 4","Fire & Rescue Station",0,"2026-12-04 09:51",288,30.9,63,4],["R0023","S01-J1-RAD","Seksyen 1","UiTM Main Gate",2,"2026-12-04 16:13",306,31.6,62,4],["R0024","S04-J2-LOOP","Seksyen 4","Fire & Rescue Station",1,"2026-12-02 21:07",191,46.3,41,0],["R0025","S02-J1-CAM","Seksyen 2","Seksyen 2 Roundabout",0,"2026-12-02 21:33",292,35.8,56,0],["R0026","S04-J2-RAD","Seksyen 4","Fire & Rescue Station",2,"2026-12-07 06:05",135,54.0,30,0],["R0027","S01-J2-CAM","Seksyen 1","Persiaran Ilmu Junction",0,"2026-12-02 11:06",174,53.3,31,0],["R0028","S01-J1-LOOP","Seksyen 1","UiTM Main Gate",1,"2026-12-04 09:15",429,14.1,87,0],["R0029","S13-J1-RAD","Seksyen 13","Stadium Shah Alam",2,"2026-12-02 14:17",279,36.5,55,0],["R0030","S13-J2-CAM","Seksyen 13","AEON Mall Junction",0,"2026-12-06 08:10",364,18.3,81,0],["R0031","S02-J2-LOOP","Seksyen 2","Seksyen 2 Shops",1,"2026-12-06 12:59",139,53.3,31,0],["R0032","S14-J1-CAM","Seksyen 14","Masjid Sultan Salahuddin",0,"2026-12-03 09:40",271,37.2,54,0],["R0033","S14-J1-LOOP","Seksyen 14","Masjid Sultan Salahuddin",1,"2026-12-05 09:26",169,49.8,36,3],["R0034","S04-J2-CAM","Seksyen 4","Fire & Rescue Station",0,"2026-12-06 13:05",271,37.9,53,1],["R0035","S02-J1-LOOP","Seksyen 2","Seksyen 2 Roundabout",1,"2026-12-02 12:23",280,31.6,62,0],["R0036","S13-J1-RAD","Seksyen 13","Stadium Shah Alam",2,"2026-12-01 22:49",240,38.6,52,3],["R0037","S07-J1-RAD","Seksyen 7","i-City Junction",2,"2026-12-01 11:28",356,21.1,77,2],["R0038","S13-J2-LOOP","Seksyen 13","AEON Mall Junction",1,"2026-12-05 20:38",253,41.4,48,0],["R0039","S01-J2-RAD","Seksyen 1","Persiaran Ilmu Junction",2,"2026-12-02 14:16",104,62.4,18,0],["R0040","S14-J2-LOOP","Seksyen 14","Tasik Shah Alam",1,"2026-12-06 15:00",211,47.0,40,0],["R0041","S14-J1-RAD","Seksyen 14","Masjid Sultan Salahuddin",2,"2026-12-07 22:11",154,54.0,30,0],["R0042","S04-J1-RAD","Seksyen 4","Seksyen 4 Junction",2,"2026-12-05 07:21",183,50.5,35,0],["R0043","S13-J1-LOOP","Seksyen 13","Stadium Shah Alam",1,"2026-12-06 09:37",274,35.8,56,0],["R0044","S07-J2-CAM","Seksyen 7","Hospital Shah Alam",0,"2026-12-01 21:13",264,35.1,57,1],["R0045","S14-J1-RAD","Seksyen 14","Masjid Sultan Salahuddin",2,"2026-12-03 19:30",206,47.0,40,0],["R0046","S07-J1-LOOP","Seksyen 7","i-City Junction",1,"2026-12-03 08:44",468,7.8,96,0],["R0047","S01-J2-LOOP","Seksyen 1","Persiaran Ilmu Junction",1,"2026-12-03 22:42",108,58.2,24,0],["R0048","S04-J2-RAD","Seksyen 4","Fire & Rescue Station",2,"2026-12-01 17:41",208,47.0,40,0],["R0049","S13-J2-RAD","Seksyen 13","AEON Mall Junction",2,"2026-12-02 18:04",455,9.2,94,0],["R0050","S13-J2-LOOP","Seksyen 13","AEON Mall Junction",1,"2026-12-05 22:13",289,35.8,56,0],["R0051","S14-J1-CAM","Seksyen 14","Masjid Sultan Salahuddin",0,"2026-12-01 17:31",255,35.8,56,0],["R0052","S02-J2-CAM","Seksyen 2","Seksyen 2 Shops",0,"2026-12-02 08:32",323,30.9,63,0],["R0053","S14-J2-LOOP","Seksyen 14","Tasik Shah Alam",1,"2026-12-04 07:50",220,42.8,46,0],["R0054","S01-J2-LOOP","Seksyen 1","Persiaran Ilmu Junction",1,"2026-12-02 07:09",277,33.0,60,3],["R0055","S04-J1-LOOP","Seksyen 4","Seksyen 4 Junction",1,"2026-12-06 09:26",277,35.8,56,3],["R0056","S07-J2-RAD","Seksyen 7","Hospital Shah Alam",2,"2026-12-01 13:06",238,44.2,44,0],["R0057","S13-J1-RAD","Seksyen 13","Stadium Shah Alam",2,"2026-12-03 22:12",268,36.5,55,0],["R0058","S01-J2-RAD","Seksyen 1","Persiaran Ilmu Junction",2,"2026-12-02 19:07",225,42.8,46,3],["R0059","S01-J2-LOOP","Seksyen 1","Persiaran Ilmu Junction",1,"2026-12-06 13:26",230,43.5,45,2],["R0060","S07-J2-RAD","Seksyen 7","Hospital Shah Alam",2,"2026-12-03 09:44",222,46.3,41,0],["R0061","S13-J1-LOOP","Seksyen 13","Stadium Shah Alam",1,"2026-12-02 10:48",203,48.4,38,4],["R0062","S02-J1-CAM","Seksyen 2","Seksyen 2 Roundabout",0,"2026-12-06 13:56",303,33.7,59,0],["R0063","S07-J2-CAM","Seksyen 7","Hospital Shah Alam",0,"2026-12-06 19:16",220,40.7,49,0],["R0064","S04-J1-RAD","Seksyen 4","Seksyen 4 Junction",2,"2026-12-01 20:37",260,37.2,54,1],["R0065","S01-J1-RAD","Seksyen 1","UiTM Main Gate",2,"2026-12-06 19:14",348,26.0,70,0],["R0066","S04-J1-CAM","Seksyen 4","Seksyen 4 Junction",0,"2026-12-07 11:59",88,61.7,19,0],["R0067","S02-J1-CAM","Seksyen 2","Seksyen 2 Roundabout",0,"2026-12-03 12:32",186,46.3,41,0],["R0068","S07-J1-CAM","Seksyen 7","i-City Junction",0,"2026-12-04 10:21",306,28.8,66,0],["R0069","S02-J1-RAD","Seksyen 2","Seksyen 2 Roundabout",2,"2026-12-05 11:38",180,47.7,39,0],["R0070","S13-J1-LOOP","Seksyen 13","Stadium Shah Alam",1,"2026-12-01 15:50",203,47.7,39,0],["R0071","S07-J1-LOOP","Seksyen 7","i-City Junction",1,"2026-12-06 19:53",409,16.9,83,0],["R0072","S14-J1-CAM","Seksyen 14","Masjid Sultan Salahuddin",0,"2026-12-07 21:43",217,42.8,46,0],["R0073","S07-J1-LOOP","Seksyen 7","i-City Junction",1,"2026-12-02 11:25",351,22.5,75,2],["R0074","S04-J1-CAM","Seksyen 4","Seksyen 4 Junction",0,"2026-12-04 06:00",134,58.9,23,0],["R0075","S07-J1-CAM","Seksyen 7","i-City Junction",0,"2026-12-05 07:10",370,20.4,78,3],["R0076","S04-J2-LOOP","Seksyen 4","Fire & Rescue Station",1,"2026-12-01 15:38",149,54.0,30,4],["R0077","S02-J1-CAM","Seksyen 2","Seksyen 2 Roundabout",0,"2026-12-01 08:21",328,26.0,70,1],["R0078","S14-J2-LOOP","Seksyen 14","Tasik Shah Alam",1,"2026-12-03 12:34",165,49.8,36,3],["R0079","S04-J1-LOOP","Seksyen 4","Seksyen 4 Junction",1,"2026-12-03 09:58",193,49.8,36,0],["R0080","S13-J2-CAM","Seksyen 13","AEON Mall Junction",0,"2026-12-07 13:57",320,27.4,68,0],["R0081","S13-J1-LOOP","Seksyen 13","Stadium Shah Alam",1,"2026-12-06 10:47",254,38.6,52,0],["R0082","S13-J1-CAM","Seksyen 13","Stadium Shah Alam",0,"2026-12-05 22:41",240,40.7,49,3],["R0083","S01-J1-CAM","Seksyen 1","UiTM Main Gate",0,"2026-12-06 10:46",270,35.8,56,0],["R0084","S01-J2-LOOP","Seksyen 1","Persiaran Ilmu Junction",1,"2026-12-03 17:19",288,32.3,61,0],["R0085","S07-J2-LOOP","Seksyen 7","Hospital Shah Alam",1,"2026-12-05 10:43",139,59.6,22,0],["R0086","S04-J2-LOOP","Seksyen 4","Fire & Rescue Station",1,"2026-12-01 11:31",235,43.5,45,0],["R0087","S02-J2-CAM","Seksyen 2","Seksyen 2 Shops",0,"2026-12-07 11:48",101,60.3,21,0],["R0088","S01-J2-CAM","Seksyen 1","Persiaran Ilmu Junction",0,"2026-12-05 16:00",199,49.8,36,0],["R0089","S07-J1-CAM","Seksyen 7","i-City Junction",0,"2026-12-03 18:56",379,16.9,83,0],["R0090","S02-J2-CAM","Seksyen 2","Seksyen 2 Shops",0,"2026-12-07 06:53",181,49.8,36,0],["R0091","S04-J2-CAM","Seksyen 4","Fire & Rescue Station",0,"2026-12-01 09:50",317,30.9,63,0],["R0092","S01-J1-RAD","Seksyen 1","UiTM Main Gate",2,"2026-12-03 22:05",236,39.3,51,0],["R0093","S04-J1-LOOP","Seksyen 4","Seksyen 4 Junction",1,"2026-12-07 12:32",203,45.6,42,0],["R0094","S02-J2-LOOP","Seksyen 2","Seksyen 2 Shops",1,"2026-12-04 18:23",302,31.6,62,0],["R0095","S04-J1-RAD","Seksyen 4","Seksyen 4 Junction",2,"2026-12-04 17:01",253,37.2,54,0],["R0096","S07-J2-CAM","Seksyen 7","Hospital Shah Alam",0,"2026-12-02 15:57",190,47.7,39,0],["R0097","S04-J1-CAM","Seksyen 4","Seksyen 4 Junction",0,"2026-12-01 12:52",117,62.4,18,3],["R0098","S01-J2-CAM","Seksyen 1","Persiaran Ilmu Junction",0,"2026-12-07 13:08",222,42.8,46,3],["R0099","S02-J2-LOOP","Seksyen 2","Seksyen 2 Shops",1,"2026-12-01 06:12",197,47.7,39,0],["R0100","S07-J1-RAD","Seksyen 7","i-City Junction",2,"2026-12-05 10:10",334,28.8,66,1],["R0101","S01-J1-CAM","Seksyen 1","UiTM Main Gate",0,"2026-12-04 06:07",268,34.4,58,0],["R0102","S07-J1-LOOP","Seksyen 7","i-City Junction",1,"2026-12-03 19:57",420,9.9,93,2],["R0103","S04-J1-CAM","Seksyen 4","Seksyen 4 Junction",0,"2026-12-03 21:56",149,56.1,27,0],["R0104","S04-J1-CAM","Seksyen 4","Seksyen 4 Junction",0,"2026-12-04 06:51",171,53.3,31,4],["R0105","S13-J1-RAD","Seksyen 13","Stadium Shah Alam",2,"2026-12-06 22:06",209,45.6,42,0],["R0106","S13-J1-CAM","Seksyen 13","Stadium Shah Alam",0,"2026-12-06 07:52",351,21.1,77,3],["R0107","S13-J1-CAM","Seksyen 13","Stadium Shah Alam",0,"2026-12-05 17:18",319,29.5,65,0],["R0108","S04-J1-RAD","Seksyen 4","Seksyen 4 Junction",2,"2026-12-01 16:15",201,44.9,43,3],["R0109","S14-J1-RAD","Seksyen 14","Masjid Sultan Salahuddin",2,"2026-12-05 10:13",110,63.1,17,0],["R0110","S04-J1-CAM","Seksyen 4","Seksyen 4 Junction",0,"2026-12-04 22:05",217,43.5,45,0],["R0111","S01-J1-LOOP","Seksyen 1","UiTM Main Gate",1,"2026-12-02 14:01",259,37.2,54,0],["R0112","S13-J2-CAM","Seksyen 13","AEON Mall Junction",0,"2026-12-04 11:23",314,26.7,69,0],["R0113","S07-J1-RAD","Seksyen 7","i-City Junction",2,"2026-12-02 14:14",351,26.0,70,0],["R0114","S01-J2-CAM","Seksyen 1","Persiaran Ilmu Junction",0,"2026-12-02 07:17",351,21.8,76,1],["R0115","S02-J2-RAD","Seksyen 2","Seksyen 2 Shops",2,"2026-12-02 08:00",247,42.1,47,0],["R0116","S13-J1-RAD","Seksyen 13","Stadium Shah Alam",2,"2026-12-02 11:28",280,34.4,58,0],["R0117","S13-J1-RAD","Seksyen 13","Stadium Shah Alam",2,"2026-12-02 09:55",260,35.8,56,0],["R0118","S14-J2-CAM","Seksyen 14","Tasik Shah Alam",0,"2026-12-03 06:25",108,61.0,20,0],["R0119","S14-J2-RAD","Seksyen 14","Tasik Shah Alam",2,"2026-12-04 15:02",214,46.3,41,1],["R0120","S02-J1-LOOP","Seksyen 2","Seksyen 2 Roundabout",1,"2026-12-01 08:13",281,33.0,60,0],["R0121","S14-J1-LOOP","Seksyen 14","Masjid Sultan Salahuddin",1,"2026-12-04 07:39",345,26.7,69,2],["R0122","S14-J1-CAM","Seksyen 14","Masjid Sultan Salahuddin",0,"2026-12-02 21:12",147,52.6,32,0],["R0123","S04-J1-CAM","Seksyen 4","Seksyen 4 Junction",0,"2026-12-01 14:11",135,59.6,22,0],["R0124","S07-J1-CAM","Seksyen 7","i-City Junction",0,"2026-12-06 09:39",453,9.2,94,0],["R0125","S02-J2-CAM","Seksyen 2","Seksyen 2 Shops",0,"2026-12-03 14:25",184,49.8,36,3],["R0126","S14-J2-LOOP","Seksyen 14","Tasik Shah Alam",1,"2026-12-02 06:44",282,37.2,54,1],["R0127","S02-J2-RAD","Seksyen 2","Seksyen 2 Shops",2,"2026-12-02 20:25",116,60.3,21,0],["R0128","S07-J1-CAM","Seksyen 7","i-City Junction",0,"2026-12-05 06:48",278,35.8,56,0],["R0129","S13-J2-RAD","Seksyen 13","AEON Mall Junction",2,"2026-12-03 21:23",343,25.3,71,3],["R0130","S13-J2-RAD","Seksyen 13","AEON Mall Junction",2,"2026-12-05 07:28",383,20.4,78,0],["R0131","S04-J2-RAD","Seksyen 4","Fire & Rescue Station",2,"2026-12-01 13:38",241,42.8,46,4],["R0132","S07-J1-CAM","Seksyen 7","i-City Junction",0,"2026-12-06 19:58",354,21.1,77,0],["R0133","S02-J2-CAM","Seksyen 2","Seksyen 2 Shops",0,"2026-12-06 18:58",210,47.7,39,0],["R0134","S14-J1-RAD","Seksyen 14","Masjid Sultan Salahuddin",2,"2026-12-07 12:43",172,48.4,38,0],["R0135","S13-J1-CAM","Seksyen 13","Stadium Shah Alam",0,"2026-12-01 13:48",231,42.1,47,0],["R0136","S14-J2-RAD","Seksyen 14","Tasik Shah Alam",2,"2026-12-07 09:28",170,49.1,37,0],["R0137","S01-J1-RAD","Seksyen 1","UiTM Main Gate",2,"2026-12-01 13:35",269,39.3,51,0],["R0138","S02-J1-LOOP","Seksyen 2","Seksyen 2 Roundabout",1,"2026-12-04 11:55",259,37.2,54,0],["R0139","S02-J1-RAD","Seksyen 2","Seksyen 2 Roundabout",2,"2026-12-02 09:43",323,26.0,70,0],["R0140","S04-J2-RAD","Seksyen 4","Fire & Rescue Station",2,"2026-12-03 18:43",268,35.1,57,0],["R0141","S02-J1-CAM","Seksyen 2","Seksyen 2 Roundabout",0,"2026-12-04 16:27",274,33.7,59,0],["R0142","S14-J1-LOOP","Seksyen 14","Masjid Sultan Salahuddin",1,"2026-12-03 22:58",116,60.3,21,0],["R0143","S04-J2-LOOP","Seksyen 4","Fire & Rescue Station",1,"2026-12-05 19:43",191,48.4,38,0],["R0144","S13-J1-CAM","Seksyen 13","Stadium Shah Alam",0,"2026-12-01 18:10",297,30.9,63,0],["R0145","S04-J2-CAM","Seksyen 4","Fire & Rescue Station",0,"2026-12-03 09:47",276,32.3,61,0],["R0146","S13-J1-LOOP","Seksyen 13","Stadium Shah Alam",1,"2026-12-07 19:03",366,20.4,78,0],["R0147","S14-J1-LOOP","Seksyen 14","Masjid Sultan Salahuddin",1,"2026-12-07 14:47",214,42.1,47,2],["R0148","S07-J2-RAD","Seksyen 7","Hospital Shah Alam",2,"2026-12-06 15:48",172,52.6,32,0],["R0149","S14-J2-LOOP","Seksyen 14","Tasik Shah Alam",1,"2026-12-01 19:07",216,42.8,46,0],["R0150","S07-J2-RAD","Seksyen 7","Hospital Shah Alam",2,"2026-12-05 17:55",303,32.3,61,0],["R0151","S13-J1-RAD","Seksyen 13","Stadium Shah Alam",2,"2026-12-06 17:00",329,28.8,66,0],["R0152","S14-J2-LOOP","Seksyen 14","Tasik Shah Alam",1,"2026-12-01 09:45",239,40.7,49,0],["R0153","S02-J2-LOOP","Seksyen 2","Seksyen 2 Shops",1,"2026-12-04 08:30",196,45.6,42,0],["R0154","S07-J2-CAM","Seksyen 7","Hospital Shah Alam",0,"2026-12-03 16:31",216,46.3,41,0],["R0155","S02-J1-LOOP","Seksyen 2","Seksyen 2 Roundabout",1,"2026-12-06 14:13",231,44.9,43,0],["R0156","S01-J1-LOOP","Seksyen 1","UiTM Main Gate",1,"2026-12-04 11:46",298,29.5,65,0],["R0157","S13-J2-CAM","Seksyen 13","AEON Mall Junction",0,"2026-12-01 15:40",218,41.4,48,0],["R0158","S01-J2-RAD","Seksyen 1","Persiaran Ilmu Junction",2,"2026-12-02 16:39",151,55.4,28,0],["R0159","S13-J1-CAM","Seksyen 13","Stadium Shah Alam",0,"2026-12-05 22:02",306,30.2,64,1],["R0160","S04-J2-RAD","Seksyen 4","Fire & Rescue Station",2,"2026-12-03 11:10",246,40.7,49,1],["R0161","S01-J2-LOOP","Seksyen 1","Persiaran Ilmu Junction",1,"2026-12-06 11:59",128,56.1,27,0],["R0162","S04-J1-LOOP","Seksyen 4","Seksyen 4 Junction",1,"2026-12-05 17:03",212,47.7,39,0],["R0163","S01-J1-CAM","Seksyen 1","UiTM Main Gate",0,"2026-12-03 06:28",269,39.3,51,0],["R0164","S14-J2-CAM","Seksyen 14","Tasik Shah Alam",0,"2026-12-01 13:29",120,61.7,19,0],["R0165","S14-J1-LOOP","Seksyen 14","Masjid Sultan Salahuddin",1,"2026-12-05 18:02",328,24.6,72,1],["R0166","S13-J2-RAD","Seksyen 13","AEON Mall Junction",2,"2026-12-07 11:25",292,34.4,58,0],["R0167","S04-J1-LOOP","Seksyen 4","Seksyen 4 Junction",1,"2026-12-07 13:42",231,44.9,43,1],["R0168","S07-J2-CAM","Seksyen 7","Hospital Shah Alam",0,"2026-12-06 15:50",202,48.4,38,0],["R0169","S07-J1-CAM","Seksyen 7","i-City Junction",0,"2026-12-03 10:32",250,37.9,53,0],["R0170","S01-J1-CAM","Seksyen 1","UiTM Main Gate",0,"2026-12-07 21:24",330,24.6,72,0],["R0171","S07-J1-LOOP","Seksyen 7","i-City Junction",1,"2026-12-02 06:12",427,14.1,87,1],["R0172","S04-J2-RAD","Seksyen 4","Fire & Rescue Station",2,"2026-12-05 09:26",231,41.4,48,0],["R0173","S02-J1-CAM","Seksyen 2","Seksyen 2 Roundabout",0,"2026-12-01 07:43",284,35.8,56,3],["R0174","S13-J1-LOOP","Seksyen 13","Stadium Shah Alam",1,"2026-12-05 10:26",244,40.0,50,0],["R0175","S13-J1-LOOP","Seksyen 13","Stadium Shah Alam",1,"2026-12-01 11:05",167,49.1,37,0],["R0176","S01-J1-LOOP","Seksyen 1","UiTM Main Gate",1,"2026-12-06 19:35",384,21.1,77,0],["R0177","S04-J1-CAM","Seksyen 4","Seksyen 4 Junction",0,"2026-12-07 07:23",257,38.6,52,1],["R0178","S01-J2-RAD","Seksyen 1","Persiaran Ilmu Junction",2,"2026-12-07 13:32",108,59.6,22,0],["R0179","S01-J2-CAM","Seksyen 1","Persiaran Ilmu Junction",0,"2026-12-02 19:44",316,29.5,65,0],["R0180","S02-J2-CAM","Seksyen 2","Seksyen 2 Shops",0,"2026-12-03 13:34",251,42.1,47,0],["R0181","S13-J1-CAM","Seksyen 13","Stadium Shah Alam",0,"2026-12-02 09:09",327,29.5,65,3],["R0182","S14-J1-LOOP","Seksyen 14","Masjid Sultan Salahuddin",1,"2026-12-04 10:45",113,61.0,20,0],["R0183","S13-J1-CAM","Seksyen 13","Stadium Shah Alam",0,"2026-12-02 17:31",328,26.0,70,0],["R0184","S13-J1-RAD","Seksyen 13","Stadium Shah Alam",2,"2026-12-01 17:27",244,37.2,54,0],["R0185","S13-J2-CAM","Seksyen 13","AEON Mall Junction",0,"2026-12-02 13:40",304,29.5,65,0],["R0186","S07-J2-CAM","Seksyen 7","Hospital Shah Alam",0,"2026-12-01 09:20",250,36.5,55,1],["R0187","S13-J2-LOOP","Seksyen 13","AEON Mall Junction",1,"2026-12-03 20:14",249,42.1,47,0],["R0188","S07-J1-CAM","Seksyen 7","i-City Junction",0,"2026-12-01 16:10",348,21.8,76,0],["R0189","S14-J2-RAD","Seksyen 14","Tasik Shah Alam",2,"2026-12-02 18:32",190,48.4,38,0],["R0190","S07-J1-LOOP","Seksyen 7","i-City Junction",1,"2026-12-01 12:43",350,26.0,70,0],["R0191","S13-J1-CAM","Seksyen 13","Stadium Shah Alam",0,"2026-12-03 08:55",329,27.4,68,0],["R0192","S07-J2-RAD","Seksyen 7","Hospital Shah Alam",2,"2026-12-03 11:10",170,50.5,35,0],["R0193","S01-J2-LOOP","Seksyen 1","Persiaran Ilmu Junction",1,"2026-12-04 16:55",173,51.9,33,0],["R0194","S14-J2-RAD","Seksyen 14","Tasik Shah Alam",2,"2026-12-01 08:40",275,33.7,59,0],["R0195","S13-J2-RAD","Seksyen 13","AEON Mall Junction",2,"2026-12-03 09:12",351,23.2,74,0],["R0196","S01-J1-RAD","Seksyen 1","UiTM Main Gate",2,"2026-12-06 15:49",360,23.2,74,1],["R0197","S13-J2-CAM","Seksyen 13","AEON Mall Junction",0,"2026-12-02 22:37",254,40.0,50,0],["R0198","S04-J2-RAD","Seksyen 4","Fire & Rescue Station",2,"2026-12-04 21:31",222,44.2,44,0],["R0199","S04-J1-CAM","Seksyen 4","Seksyen 4 Junction",0,"2026-12-04 08:04",206,45.6,42,0],["R0200","S14-J1-CAM","Seksyen 14","Masjid Sultan Salahuddin",0,"2026-12-03 22:00",228,45.6,42,0],["R0201","S04-J1-RAD","Seksyen 4","Seksyen 4 Junction",2,"2026-12-06 13:37",234,42.1,47,1],["R0202","S07-J1-RAD","Seksyen 7","i-City Junction",2,"2026-12-01 20:51",260,35.8,56,0],["R0203","S14-J1-LOOP","Seksyen 14","Masjid Sultan Salahuddin",1,"2026-12-01 08:36",216,41.4,48,3],["R0204","S02-J1-CAM","Seksyen 2","Seksyen 2 Roundabout",0,"2026-12-04 08:31",280,32.3,61,0],["R0205","S02-J2-RAD","Seksyen 2","Seksyen 2 Shops",2,"2026-12-07 17:37",285,33.7,59,0],["R0206","S13-J1-CAM","Seksyen 13","Stadium Shah Alam",0,"2026-12-02 07:05",333,28.1,67,0],["R0207","S04-J1-RAD","Seksyen 4","Seksyen 4 Junction",2,"2026-12-06 07:14",214,42.1,47,0],["R0208","S02-J2-LOOP","Seksyen 2","Seksyen 2 Shops",1,"2026-12-02 22:18",213,42.1,47,0],["R0209","S07-J1-RAD","Seksyen 7","i-City Junction",2,"2026-12-02 15:30",276,33.7,59,0],["R0210","S13-J2-CAM","Seksyen 13","AEON Mall Junction",0,"2026-12-06 13:26",297,31.6,62,0],["R0211","S14-J1-CAM","Seksyen 14","Masjid Sultan Salahuddin",0,"2026-12-01 07:52",293,32.3,61,0],["R0212","S02-J2-LOOP","Seksyen 2","Seksyen 2 Shops",1,"2026-12-01 07:44",277,37.9,53,0],["R0213","S01-J1-CAM","Seksyen 1","UiTM Main Gate",0,"2026-12-05 13:15",230,44.9,43,0],["R0214","S14-J1-LOOP","Seksyen 14","Masjid Sultan Salahuddin",1,"2026-12-07 12:59",124,58.9,23,0],["R0215","S14-J2-CAM","Seksyen 14","Tasik Shah Alam",0,"2026-12-01 08:36",298,33.7,59,4],["R0216","S14-J2-LOOP","Seksyen 14","Tasik Shah Alam",1,"2026-12-04 16:57",191,47.7,39,0],["R0217","S13-J2-LOOP","Seksyen 13","AEON Mall Junction",1,"2026-12-01 21:23",341,26.7,69,0],["R0218","S07-J2-RAD","Seksyen 7","Hospital Shah Alam",2,"2026-12-06 15:34",144,53.3,31,0],["R0219","S13-J2-CAM","Seksyen 13","AEON Mall Junction",0,"2026-12-07 22:52",300,29.5,65,0],["R0220","S13-J2-LOOP","Seksyen 13","AEON Mall Junction",1,"2026-12-05 10:53",238,39.3,51,0],["R0221","S01-J2-RAD","Seksyen 1","Persiaran Ilmu Junction",2,"2026-12-04 22:23",199,47.0,40,1],["R0222","S04-J1-RAD","Seksyen 4","Seksyen 4 Junction",2,"2026-12-04 22:47",300,31.6,62,2],["R0223","S04-J1-LOOP","Seksyen 4","Seksyen 4 Junction",1,"2026-12-07 16:12",114,61.0,20,0],["R0224","S02-J1-RAD","Seksyen 2","Seksyen 2 Roundabout",2,"2026-12-03 12:55",278,33.0,60,0],["R0225","S04-J1-CAM","Seksyen 4","Seksyen 4 Junction",0,"2026-12-01 08:21",205,44.2,44,0],["R0226","S04-J2-LOOP","Seksyen 4","Fire & Rescue Station",1,"2026-12-01 21:55",225,42.8,46,0],["R0227","S13-J2-LOOP","Seksyen 13","AEON Mall Junction",1,"2026-12-01 22:25",347,22.5,75,0],["R0228","S13-J1-RAD","Seksyen 13","Stadium Shah Alam",2,"2026-12-04 15:15",286,31.6,62,0],["R0229","S01-J1-CAM","Seksyen 1","UiTM Main Gate",0,"2026-12-02 16:50",308,30.9,63,0],["R0230","S07-J1-LOOP","Seksyen 7","i-City Junction",1,"2026-12-05 12:19",243,39.3,51,3],["R0231","S14-J1-RAD","Seksyen 14","Masjid Sultan Salahuddin",2,"2026-12-05 08:36",327,30.2,64,0],["R0232","S01-J2-CAM","Seksyen 1","Persiaran Ilmu Junction",0,"2026-12-06 13:47",223,42.8,46,1],["R0233","S04-J1-RAD","Seksyen 4","Seksyen 4 Junction",2,"2026-12-03 16:29",139,58.2,24,0],["R0234","S07-J1-RAD","Seksyen 7","i-City Junction",2,"2026-12-02 21:44",321,27.4,68,0],["R0235","S14-J1-CAM","Seksyen 14","Masjid Sultan Salahuddin",0,"2026-12-05 15:31",219,45.6,42,1],["R0236","S07-J2-LOOP","Seksyen 7","Hospital Shah Alam",1,"2026-12-03 07:42",212,42.8,46,0],["R0237","S14-J2-RAD","Seksyen 14","Tasik Shah Alam",2,"2026-12-07 09:54",178,48.4,38,4],["R0238","S07-J2-LOOP","Seksyen 7","Hospital Shah Alam",1,"2026-12-05 22:57",90,62.4,18,0],["R0239","S01-J1-CAM","Seksyen 1","UiTM Main Gate",0,"2026-12-04 19:01",310,30.9,63,0],["R0240","S07-J1-RAD","Seksyen 7","i-City Junction",2,"2026-12-06 13:37",310,31.6,62,0],["R0241","S02-J1-CAM","Seksyen 2","Seksyen 2 Roundabout",0,"2026-12-01 17:20",282,31.6,62,4],["R0242","S07-J2-CAM","Seksyen 7","Hospital Shah Alam",0,"2026-12-01 08:47",262,35.1,57,2],["R0243","S01-J2-LOOP","Seksyen 1","Persiaran Ilmu Junction",1,"2026-12-04 08:06",206,49.1,37,0],["R0244","S01-J1-LOOP","Seksyen 1","UiTM Main Gate",1,"2026-12-03 08:14",418,15.5,85,0],["R0245","S14-J1-CAM","Seksyen 14","Masjid Sultan Salahuddin",0,"2026-12-03 19:59",298,30.9,63,0],["R0246","S01-J1-RAD","Seksyen 1","UiTM Main Gate",2,"2026-12-03 22:10",229,40.0,50,0],["R0247","S13-J2-RAD","Seksyen 13","AEON Mall Junction",2,"2026-12-06 17:29",377,16.9,83,1],["R0248","S13-J2-LOOP","Seksyen 13","AEON Mall Junction",1,"2026-12-05 20:34",212,42.1,47,0],["R0249","S14-J1-CAM","Seksyen 14","Masjid Sultan Salahuddin",0,"2026-12-03 07:12",276,37.9,53,2],["R0250","S02-J2-LOOP","Seksyen 2","Seksyen 2 Shops",1,"2026-12-05 20:10",134,58.2,24,0],["R0251","S13-J1-CAM","Seksyen 13","Stadium Shah Alam",0,"2026-12-02 11:32",262,35.8,56,0],["R0252","S04-J1-RAD","Seksyen 4","Seksyen 4 Junction",2,"2026-12-01 14:50",180,47.0,40,0],["R0253","S01-J2-LOOP","Seksyen 1","Persiaran Ilmu Junction",1,"2026-12-07 17:43",316,30.2,64,1],["R0254","S14-J2-RAD","Seksyen 14","Tasik Shah Alam",2,"2026-12-04 13:54",140,56.8,26,0],["R0255","S04-J2-LOOP","Seksyen 4","Fire & Rescue Station",1,"2026-12-06 21:26",213,42.1,47,0],["R0256","S13-J2-RAD","Seksyen 13","AEON Mall Junction",2,"2026-12-03 09:56",346,24.6,72,0],["R0257","S07-J2-RAD","Seksyen 7","Hospital Shah Alam",2,"2026-12-06 16:43",178,47.7,39,4],["R0258","S04-J1-LOOP","Seksyen 4","Seksyen 4 Junction",1,"2026-12-04 18:42",226,40.7,49,0],["R0259","S02-J2-CAM","Seksyen 2","Seksyen 2 Shops",0,"2026-12-01 07:12",184,48.4,38,0],["R0260","S02-J1-RAD","Seksyen 2","Seksyen 2 Roundabout",2,"2026-12-05 11:50",301,30.9,63,1],["R0261","S07-J2-CAM","Seksyen 7","Hospital Shah Alam",0,"2026-12-06 15:29",112,62.4,18,0],["R0262","S14-J1-LOOP","Seksyen 14","Masjid Sultan Salahuddin",1,"2026-12-04 20:39",205,47.0,40,0],["R0263","S07-J1-LOOP","Seksyen 7","i-City Junction",1,"2026-12-06 16:13",287,30.9,63,0],["R0264","S07-J1-RAD","Seksyen 7","i-City Junction",2,"2026-12-05 08:50",404,16.2,84,0],["R0265","S01-J2-LOOP","Seksyen 1","Persiaran Ilmu Junction",1,"2026-12-03 22:12",144,54.7,29,0],["R0266","S14-J2-CAM","Seksyen 14","Tasik Shah Alam",0,"2026-12-07 21:12",121,59.6,22,0],["R0267","S02-J1-LOOP","Seksyen 2","Seksyen 2 Roundabout",1,"2026-12-03 06:14",300,33.7,59,0],["R0268","S04-J1-CAM","Seksyen 4","Seksyen 4 Junction",0,"2026-12-05 07:16",222,44.9,43,0],["R0269","S01-J2-RAD","Seksyen 1","Persiaran Ilmu Junction",2,"2026-12-06 11:56",196,49.8,36,3],["R0270","S07-J2-LOOP","Seksyen 7","Hospital Shah Alam",1,"2026-12-01 20:47",121,57.5,25,0],["R0271","S01-J2-CAM","Seksyen 1","Persiaran Ilmu Junction",0,"2026-12-04 19:04",291,34.4,58,2],["R0272","S07-J2-RAD","Seksyen 7","Hospital Shah Alam",2,"2026-12-02 09:10",266,37.9,53,0],["R0273","S07-J2-LOOP","Seksyen 7","Hospital Shah Alam",1,"2026-12-02 10:28",184,51.9,33,1],["R0274","S02-J1-LOOP","Seksyen 2","Seksyen 2 Roundabout",1,"2026-12-06 20:05",176,47.7,39,0],["R0275","S14-J1-LOOP","Seksyen 14","Masjid Sultan Salahuddin",1,"2026-12-07 15:43",186,46.3,41,1],["R0276","S04-J1-LOOP","Seksyen 4","Seksyen 4 Junction",1,"2026-12-05 15:30",204,44.9,43,0],["R0277","S01-J1-CAM","Seksyen 1","UiTM Main Gate",0,"2026-12-05 14:35",291,35.1,57,0],["R0278","S04-J1-LOOP","Seksyen 4","Seksyen 4 Junction",1,"2026-12-01 08:07",270,38.6,52,0],["R0279","S14-J1-RAD","Seksyen 14","Masjid Sultan Salahuddin",2,"2026-12-06 11:19",162,52.6,32,0],["R0280","S13-J2-LOOP","Seksyen 13","AEON Mall Junction",1,"2026-12-07 09:52",375,19.0,80,0],["R0281","S04-J1-RAD","Seksyen 4","Seksyen 4 Junction",2,"2026-12-01 22:55",170,49.8,36,0],["R0282","S13-J1-RAD","Seksyen 13","Stadium Shah Alam",2,"2026-12-02 08:35",383,18.3,81,0],["R0283","S14-J2-LOOP","Seksyen 14","Tasik Shah Alam",1,"2026-12-01 15:18",133,57.5,25,0],["R0284","S01-J2-CAM","Seksyen 1","Persiaran Ilmu Junction",0,"2026-12-02 22:58",183,48.4,38,1],["R0285","S04-J1-LOOP","Seksyen 4","Seksyen 4 Junction",1,"2026-12-07 15:23",208,47.0,40,0],["R0286","S07-J1-RAD","Seksyen 7","i-City Junction",2,"2026-12-04 12:12",411,14.8,86,1],["R0287","S14-J2-CAM","Seksyen 14","Tasik Shah Alam",0,"2026-12-03 16:40",117,58.9,23,0],["R0288","S02-J1-LOOP","Seksyen 2","Seksyen 2 Roundabout",1,"2026-12-01 19:09",369,20.4,78,1],["R0289","S14-J2-CAM","Seksyen 14","Tasik Shah Alam",0,"2026-12-06 19:43",299,33.0,60,0],["R0290","S04-J1-LOOP","Seksyen 4","Seksyen 4 Junction",1,"2026-12-03 14:22",192,50.5,35,1],["R0291","S13-J1-LOOP","Seksyen 13","Stadium Shah Alam",1,"2026-12-05 07:42",376,21.1,77,0],["R0292","S02-J2-RAD","Seksyen 2","Seksyen 2 Shops",2,"2026-12-05 06:14",104,59.6,22,0],["R0293","S04-J2-RAD","Seksyen 4","Fire & Rescue Station",2,"2026-12-04 12:54",220,47.0,40,0],["R0294","S14-J2-LOOP","Seksyen 14","Tasik Shah Alam",1,"2026-12-02 09:12",255,37.2,54,4],["R0295","S14-J2-RAD","Seksyen 14","Tasik Shah Alam",2,"2026-12-03 15:27",219,47.0,40,2],["R0296","S02-J1-RAD","Seksyen 2","Seksyen 2 Roundabout",2,"2026-12-05 14:18",272,35.1,57,0],["R0297","S01-J1-LOOP","Seksyen 1","UiTM Main Gate",1,"2026-12-05 13:20",336,28.8,66,0],["R0298","S01-J2-LOOP","Seksyen 1","Persiaran Ilmu Junction",1,"2026-12-06 21:53",193,45.6,42,1],["R0299","S14-J2-CAM","Seksyen 14","Tasik Shah Alam",0,"2026-12-05 17:15",242,38.6,52,2],["R0300","S13-J2-LOOP","Seksyen 13","AEON Mall Junction",1,"2026-12-01 06:54",353,26.0,70,0],["R0301","S14-J1-LOOP","Seksyen 14","Masjid Sultan Salahuddin",1,"2026-12-06 18:05",234,39.3,51,0],["R0302","S02-J1-RAD","Seksyen 2","Seksyen 2 Roundabout",2,"2026-12-07 22:54",282,37.2,54,0],["R0303","S02-J1-LOOP","Seksyen 2","Seksyen 2 Roundabout",1,"2026-12-07 07:45",349,26.7,69,0],["R0304","S01-J2-RAD","Seksyen 1","Persiaran Ilmu Junction",2,"2026-12-02 14:13",124,58.2,24,0],["R0305","S14-J2-RAD","Seksyen 14","Tasik Shah Alam",2,"2026-12-01 13:16",158,55.4,28,0],["R0306","S14-J2-CAM","Seksyen 14","Tasik Shah Alam",0,"2026-12-04 11:24",125,56.8,26,0],["R0307","S02-J2-RAD","Seksyen 2","Seksyen 2 Shops",2,"2026-12-05 18:46",194,47.0,40,0],["R0308","S13-J2-CAM","Seksyen 13","AEON Mall Junction",0,"2026-12-05 06:41",281,32.3,61,0],["R0309","S07-J2-CAM","Seksyen 7","Hospital Shah Alam",0,"2026-12-07 12:40",101,61.0,20,0],["R0310","S07-J2-RAD","Seksyen 7","Hospital Shah Alam",2,"2026-12-03 06:59",175,53.3,31,0],["R0311","S01-J1-LOOP","Seksyen 1","UiTM Main Gate",1,"2026-12-05 12:09",239,41.4,48,0],["R0312","S14-J1-RAD","Seksyen 14","Masjid Sultan Salahuddin",2,"2026-12-02 18:55",251,40.0,50,1],["R0313","S02-J2-CAM","Seksyen 2","Seksyen 2 Shops",0,"2026-12-01 06:13",254,37.9,53,1],["R0314","S01-J1-LOOP","Seksyen 1","UiTM Main Gate",1,"2026-12-02 17:11",365,19.0,80,0],["R0315","S14-J1-CAM","Seksyen 14","Masjid Sultan Salahuddin",0,"2026-12-01 20:35",196,47.7,39,0],["R0316","S04-J2-LOOP","Seksyen 4","Fire & Rescue Station",1,"2026-12-03 07:18",286,35.8,56,4],["R0317","S04-J2-CAM","Seksyen 4","Fire & Rescue Station",0,"2026-12-03 20:27",113,62.4,18,0],["R0318","S01-J2-LOOP","Seksyen 1","Persiaran Ilmu Junction",1,"2026-12-01 13:45",110,62.4,18,3],["R0319","S02-J2-RAD","Seksyen 2","Seksyen 2 Shops",2,"2026-12-01 12:43",281,31.6,62,1],["R0320","S14-J1-CAM","Seksyen 14","Masjid Sultan Salahuddin",0,"2026-12-02 19:21",251,36.5,55,0],["R0321","S07-J1-RAD","Seksyen 7","i-City Junction",2,"2026-12-04 10:54",322,28.1,67,2],["R0322","S07-J2-RAD","Seksyen 7","Hospital Shah Alam",2,"2026-12-07 19:51",306,33.0,60,1],["R0323","S02-J2-RAD","Seksyen 2","Seksyen 2 Shops",2,"2026-12-07 15:50",184,49.8,36,1],["R0324","S01-J1-CAM","Seksyen 1","UiTM Main Gate",0,"2026-12-04 11:28",279,35.1,57,0],["R0325","S01-J1-RAD","Seksyen 1","UiTM Main Gate",2,"2026-12-01 07:41",407,16.2,84,3],["R0326","S04-J1-LOOP","Seksyen 4","Seksyen 4 Junction",1,"2026-12-06 09:42",248,42.1,47,4],["R0327","S14-J1-CAM","Seksyen 14","Masjid Sultan Salahuddin",0,"2026-12-07 08:09",280,35.1,57,1],["R0328","S02-J2-CAM","Seksyen 2","Seksyen 2 Shops",0,"2026-12-02 06:21",142,53.3,31,0],["R0329","S07-J2-LOOP","Seksyen 7","Hospital Shah Alam",1,"2026-12-02 14:21",259,40.7,49,1],["R0330","S04-J1-RAD","Seksyen 4","Seksyen 4 Junction",2,"2026-12-01 10:41",198,47.0,40,0],["R0331","S14-J2-RAD","Seksyen 14","Tasik Shah Alam",2,"2026-12-01 12:27",180,50.5,35,1],["R0332","S02-J1-RAD","Seksyen 2","Seksyen 2 Roundabout",2,"2026-12-03 19:13",381,21.1,77,3],["R0333","S13-J1-LOOP","Seksyen 13","Stadium Shah Alam",1,"2026-12-07 15:30",193,49.1,37,0],["R0334","S01-J2-RAD","Seksyen 1","Persiaran Ilmu Junction",2,"2026-12-05 18:22",302,33.7,59,0],["R0335","S14-J2-LOOP","Seksyen 14","Tasik Shah Alam",1,"2026-12-03 13:00",181,47.0,40,0],["R0336","S01-J1-CAM","Seksyen 1","UiTM Main Gate",0,"2026-12-02 18:56",418,12.0,90,0],["R0337","S01-J2-RAD","Seksyen 1","Persiaran Ilmu Junction",2,"2026-12-05 08:29",339,23.9,73,2],["R0338","S02-J1-CAM","Seksyen 2","Seksyen 2 Roundabout",0,"2026-12-03 16:33",303,33.0,60,0],["R0339","S13-J2-LOOP","Seksyen 13","AEON Mall Junction",1,"2026-12-07 19:30",328,25.3,71,3],["R0340","S04-J2-RAD","Seksyen 4","Fire & Rescue Station",2,"2026-12-06 18:02",246,40.7,49,0],["R0341","S04-J2-LOOP","Seksyen 4","Fire & Rescue Station",1,"2026-12-06 10:27",229,43.5,45,0],["R0342","S01-J2-CAM","Seksyen 1","Persiaran Ilmu Junction",0,"2026-12-04 06:41",158,55.4,28,0],["R0343","S14-J2-CAM","Seksyen 14","Tasik Shah Alam",0,"2026-12-06 09:33",228,40.0,50,4],["R0344","S02-J1-LOOP","Seksyen 2","Seksyen 2 Roundabout",1,"2026-12-03 11:11",312,29.5,65,1],["R0345","S13-J1-LOOP","Seksyen 13","Stadium Shah Alam",1,"2026-12-06 18:49",316,27.4,68,0],["R0346","S01-J1-RAD","Seksyen 1","UiTM Main Gate",2,"2026-12-02 13:09",307,27.4,68,1],["R0347","S14-J1-LOOP","Seksyen 14","Masjid Sultan Salahuddin",1,"2026-12-07 16:45",260,37.2,54,2],["R0348","S14-J2-RAD","Seksyen 14","Tasik Shah Alam",2,"2026-12-04 06:29",126,59.6,22,0],["R0349","S02-J2-RAD","Seksyen 2","Seksyen 2 Shops",2,"2026-12-01 14:02",111,62.4,18,0],["R0350","S07-J1-RAD","Seksyen 7","i-City Junction",2,"2026-12-07 13:07",322,30.9,63,3],["R0351","S07-J2-CAM","Seksyen 7","Hospital Shah Alam",0,"2026-12-02 18:22",355,21.1,77,1],["R0352","S01-J2-CAM","Seksyen 1","Persiaran Ilmu Junction",0,"2026-12-06 22:05",155,51.9,33,0],["R0353","S02-J2-LOOP","Seksyen 2","Seksyen 2 Shops",1,"2026-12-07 22:38",166,54.7,29,0],["R0354","S07-J2-RAD","Seksyen 7","Hospital Shah Alam",2,"2026-12-03 15:20",224,43.5,45,0],["R0355","S07-J2-CAM","Seksyen 7","Hospital Shah Alam",0,"2026-12-07 06:14",154,51.9,33,0],["R0356","S04-J2-RAD","Seksyen 4","Fire & Rescue Station",2,"2026-12-03 16:32",152,54.7,29,0],["R0357","S04-J1-RAD","Seksyen 4","Seksyen 4 Junction",2,"2026-12-06 09:14",269,35.8,56,0],["R0358","S14-J2-RAD","Seksyen 14","Tasik Shah Alam",2,"2026-12-05 09:43",300,30.2,64,0],["R0359","S04-J2-LOOP","Seksyen 4","Fire & Rescue Station",1,"2026-12-04 22:12",93,62.4,18,0],["R0360","S02-J1-CAM","Seksyen 2","Seksyen 2 Roundabout",0,"2026-12-07 10:21",233,40.7,49,0],["R0361","S13-J1-RAD","Seksyen 13","Stadium Shah Alam",2,"2026-12-05 15:29",162,49.8,36,0],["R0362","S02-J2-RAD","Seksyen 2","Seksyen 2 Shops",2,"2026-12-02 07:29",252,40.7,49,3],["R0363","S04-J2-CAM","Seksyen 4","Fire & Rescue Station",0,"2026-12-06 07:22",243,37.9,53,0],["R0364","S14-J1-RAD","Seksyen 14","Masjid Sultan Salahuddin",2,"2026-12-01 11:52",186,48.4,38,4],["R0365","S14-J2-LOOP","Seksyen 14","Tasik Shah Alam",1,"2026-12-01 11:12",198,47.0,40,3],["R0366","S01-J1-RAD","Seksyen 1","UiTM Main Gate",2,"2026-12-03 22:36",317,30.9,63,0],["R0367","S01-J1-LOOP","Seksyen 1","UiTM Main Gate",1,"2026-12-06 16:31",300,31.6,62,0],["R0368","S07-J1-CAM","Seksyen 7","i-City Junction",0,"2026-12-02 19:52",447,5.7,99,1],["R0369","S02-J2-LOOP","Seksyen 2","Seksyen 2 Shops",1,"2026-12-02 16:54",135,54.7,29,0],["R0370","S13-J2-LOOP","Seksyen 13","AEON Mall Junction",1,"2026-12-06 20:27",266,36.5,55,3],["R0371","S02-J1-CAM","Seksyen 2","Seksyen 2 Roundabout",0,"2026-12-02 10:45",219,41.4,48,0],["R0372","S02-J2-CAM","Seksyen 2","Seksyen 2 Shops",0,"2026-12-07 22:02",104,62.4,18,0],["R0373","S02-J2-RAD","Seksyen 2","Seksyen 2 Shops",2,"2026-12-06 20:15",189,47.0,40,1],["R0374","S02-J2-LOOP","Seksyen 2","Seksyen 2 Shops",1,"2026-12-04 09:04",295,35.1,57,0],["R0375","S07-J2-CAM","Seksyen 7","Hospital Shah Alam",0,"2026-12-01 13:25",167,53.3,31,3],["R0376","S04-J2-RAD","Seksyen 4","Fire & Rescue Station",2,"2026-12-05 06:51",203,46.3,41,0],["R0377","S14-J1-LOOP","Seksyen 14","Masjid Sultan Salahuddin",1,"2026-12-03 13:51",222,41.4,48,1],["R0378","S14-J2-RAD","Seksyen 14","Tasik Shah Alam",2,"2026-12-07 09:34",248,36.5,55,0],["R0379","S14-J2-CAM","Seksyen 14","Tasik Shah Alam",0,"2026-12-03 16:44",216,41.4,48,2],["R0380","S04-J2-CAM","Seksyen 4","Fire & Rescue Station",0,"2026-12-05 22:38",214,47.0,40,0],["R0381","S13-J2-LOOP","Seksyen 13","AEON Mall Junction",1,"2026-12-06 18:41",442,8.5,95,1],["R0382","S01-J2-LOOP","Seksyen 1","Persiaran Ilmu Junction",1,"2026-12-06 07:33",191,47.7,39,0],["R0383","S07-J2-LOOP","Seksyen 7","Hospital Shah Alam",1,"2026-12-05 13:24",121,61.0,20,0],["R0384","S04-J1-LOOP","Seksyen 4","Seksyen 4 Junction",1,"2026-12-05 22:21",194,47.0,40,0],["R0385","S04-J2-CAM","Seksyen 4","Fire & Rescue Station",0,"2026-12-02 09:13",378,21.1,77,1],["R0386","S02-J1-RAD","Seksyen 2","Seksyen 2 Roundabout",2,"2026-12-01 16:19",240,43.5,45,0],["R0387","S13-J2-LOOP","Seksyen 13","AEON Mall Junction",1,"2026-12-03 12:04",280,35.8,56,0],["R0388","S04-J2-LOOP","Seksyen 4","Fire & Rescue Station",1,"2026-12-05 07:45",273,33.0,60,0],["R0389","S02-J2-RAD","Seksyen 2","Seksyen 2 Shops",2,"2026-12-06 13:40",122,56.8,26,0],["R0390","S14-J1-LOOP","Seksyen 14","Masjid Sultan Salahuddin",1,"2026-12-05 08:59",368,21.1,77,1],["R0391","S04-J2-RAD","Seksyen 4","Fire & Rescue Station",2,"2026-12-06 13:23",121,56.1,27,0],["R0392","S04-J1-RAD","Seksyen 4","Seksyen 4 Junction",2,"2026-12-04 21:40",192,50.5,35,0],["R0393","S14-J2-CAM","Seksyen 14","Tasik Shah Alam",0,"2026-12-05 22:29",133,60.3,21,0],["R0394","S04-J2-LOOP","Seksyen 4","Fire & Rescue Station",1,"2026-12-07 07:51",279,31.6,62,2],["R0395","S07-J1-LOOP","Seksyen 7","i-City Junction",1,"2026-12-03 22:43",273,35.8,56,0],["R0396","S07-J2-RAD","Seksyen 7","Hospital Shah Alam",2,"2026-12-06 13:49",193,46.3,41,0],["R0397","S14-J2-LOOP","Seksyen 14","Tasik Shah Alam",1,"2026-12-07 10:41",169,49.8,36,0],["R0398","S07-J1-LOOP","Seksyen 7","i-City Junction",1,"2026-12-07 09:33",372,19.7,79,0],["R0399","S13-J1-CAM","Seksyen 13","Stadium Shah Alam",0,"2026-12-04 15:12",183,51.2,34,0],["R0400","S07-J2-RAD","Seksyen 7","Hospital Shah Alam",2,"2026-12-06 18:45",321,30.2,64,1],["R0401","S01-J1-RAD","Seksyen 1","UiTM Main Gate",2,"2026-12-02 20:29",328,23.9,73,0],["R0402","S07-J1-RAD","Seksyen 7","i-City Junction",2,"2026-12-01 18:03",455,5.7,99,0],["R0403","S01-J1-RAD","Seksyen 1","UiTM Main Gate",2,"2026-12-05 22:08",239,39.3,51,0],["R0404","S04-J2-CAM","Seksyen 4","Fire & Rescue Station",0,"2026-12-07 11:59",235,42.8,46,0],["R0405","S14-J1-CAM","Seksyen 14","Masjid Sultan Salahuddin",0,"2026-12-07 08:29",279,35.1,57,0],["R0406","S04-J2-CAM","Seksyen 4","Fire & Rescue Station",0,"2026-12-05 15:46",222,43.5,45,0],["R0407","S13-J1-LOOP","Seksyen 13","Stadium Shah Alam",1,"2026-12-04 19:07",333,28.8,66,0],["R0408","S02-J1-RAD","Seksyen 2","Seksyen 2 Roundabout",2,"2026-12-01 19:07",351,25.3,71,4],["R0409","S01-J1-RAD","Seksyen 1","UiTM Main Gate",2,"2026-12-07 12:04",311,31.6,62,3],["R0410","S01-J2-LOOP","Seksyen 1","Persiaran Ilmu Junction",1,"2026-12-06 18:38",387,19.7,79,1],["R0411","S04-J1-CAM","Seksyen 4","Seksyen 4 Junction",0,"2026-12-07 15:29",131,60.3,21,0],["R0412","S07-J1-RAD","Seksyen 7","i-City Junction",2,"2026-12-07 22:46",375,19.0,80,0],["R0413","S14-J1-CAM","Seksyen 14","Masjid Sultan Salahuddin",0,"2026-12-03 20:47",256,35.1,57,1],["R0414","S13-J1-RAD","Seksyen 13","Stadium Shah Alam",2,"2026-12-06 10:51",235,42.1,47,0],["R0415","S13-J1-RAD","Seksyen 13","Stadium Shah Alam",2,"2026-12-04 09:16",259,37.9,53,3],["R0416","S02-J2-LOOP","Seksyen 2","Seksyen 2 Shops",1,"2026-12-07 13:24",195,49.8,36,0],["R0417","S04-J2-CAM","Seksyen 4","Fire & Rescue Station",0,"2026-12-04 17:05",253,40.7,49,3],["R0418","S07-J1-CAM","Seksyen 7","i-City Junction",0,"2026-12-01 15:16",357,23.2,74,0],["R0419","S14-J1-RAD","Seksyen 14","Masjid Sultan Salahuddin",2,"2026-12-05 16:31",174,49.1,37,4],["R0420","S07-J2-CAM","Seksyen 7","Hospital Shah Alam",0,"2026-12-03 06:19",187,47.0,40,0],["R0421","S13-J1-LOOP","Seksyen 13","Stadium Shah Alam",1,"2026-12-03 06:40",293,33.0,60,0],["R0422","S07-J1-CAM","Seksyen 7","i-City Junction",0,"2026-12-03 15:42",347,26.7,69,1],["R0423","S02-J2-CAM","Seksyen 2","Seksyen 2 Shops",0,"2026-12-07 14:02",88,62.4,18,0],["R0424","S02-J1-LOOP","Seksyen 2","Seksyen 2 Roundabout",1,"2026-12-06 20:49",242,43.5,45,0],["R0425","S14-J1-RAD","Seksyen 14","Masjid Sultan Salahuddin",2,"2026-12-01 08:44",210,42.8,46,0],["R0426","S01-J2-CAM","Seksyen 1","Persiaran Ilmu Junction",0,"2026-12-07 11:20",128,58.9,23,0],["R0427","S07-J1-CAM","Seksyen 7","i-City Junction",0,"2026-12-01 06:17",391,18.3,81,0],["R0428","S14-J1-LOOP","Seksyen 14","Masjid Sultan Salahuddin",1,"2026-12-06 13:53",259,35.8,56,1],["R0429","S13-J2-LOOP","Seksyen 13","AEON Mall Junction",1,"2026-12-07 06:36",306,32.3,61,0],["R0430","S07-J1-LOOP","Seksyen 7","i-City Junction",1,"2026-12-07 06:18",388,18.3,81,0],["R0431","S02-J1-RAD","Seksyen 2","Seksyen 2 Roundabout",2,"2026-12-02 09:26",454,5.7,99,1],["R0432","S01-J1-CAM","Seksyen 1","UiTM Main Gate",0,"2026-12-01 21:36",322,26.7,69,0],["R0433","S01-J2-RAD","Seksyen 1","Persiaran Ilmu Junction",2,"2026-12-04 11:48",219,42.8,46,0],["R0434","S01-J1-LOOP","Seksyen 1","UiTM Main Gate",1,"2026-12-03 14:55",347,21.1,77,1],["R0435","S04-J1-CAM","Seksyen 4","Seksyen 4 Junction",0,"2026-12-05 13:31",211,47.7,39,0],["R0436","S13-J2-RAD","Seksyen 13","AEON Mall Junction",2,"2026-12-03 21:14",212,42.1,47,3],["R0437","S02-J2-RAD","Seksyen 2","Seksyen 2 Shops",2,"2026-12-05 11:45",229,42.1,47,0],["R0438","S02-J1-RAD","Seksyen 2","Seksyen 2 Roundabout",2,"2026-12-05 11:29",203,44.2,44,0],["R0439","S04-J1-LOOP","Seksyen 4","Seksyen 4 Junction",1,"2026-12-07 15:13",284,32.3,61,1],["R0440","S01-J1-CAM","Seksyen 1","UiTM Main Gate",0,"2026-12-05 09:01",410,16.9,83,0],["R0441","S14-J2-RAD","Seksyen 14","Tasik Shah Alam",2,"2026-12-07 12:13",150,56.8,26,0],["R0442","S07-J1-CAM","Seksyen 7","i-City Junction",0,"2026-12-02 17:53",397,14.8,86,0],["R0443","S02-J2-LOOP","Seksyen 2","Seksyen 2 Shops",1,"2026-12-03 12:52",210,48.4,38,1],["R0444","S02-J1-RAD","Seksyen 2","Seksyen 2 Roundabout",2,"2026-12-03 06:14",238,44.2,44,0],["R0445","S04-J1-CAM","Seksyen 4","Seksyen 4 Junction",0,"2026-12-04 12:08",194,44.9,43,1],["R0446","S13-J1-RAD","Seksyen 13","Stadium Shah Alam",2,"2026-12-05 19:59",278,35.1,57,3],["R0447","S07-J2-LOOP","Seksyen 7","Hospital Shah Alam",1,"2026-12-01 08:40",245,40.7,49,0],["R0448","S04-J2-LOOP","Seksyen 4","Fire & Rescue Station",1,"2026-12-01 12:54",247,42.1,47,4],["R0449","S13-J2-CAM","Seksyen 13","AEON Mall Junction",0,"2026-12-01 07:49",326,25.3,71,0],["R0450","S07-J2-LOOP","Seksyen 7","Hospital Shah Alam",1,"2026-12-06 17:51",288,35.1,57,0],["R0451","S13-J2-CAM","Seksyen 13","AEON Mall Junction",0,"2026-12-04 09:09",485,5.7,99,2],["R0452","S02-J1-LOOP","Seksyen 2","Seksyen 2 Roundabout",1,"2026-12-04 12:09",225,42.8,46,0],["R0453","S01-J1-LOOP","Seksyen 1","UiTM Main Gate",1,"2026-12-07 21:26",388,14.8,86,1],["R0454","S13-J2-RAD","Seksyen 13","AEON Mall Junction",2,"2026-12-07 12:56",330,26.0,70,0],["R0455","S13-J1-CAM","Seksyen 13","Stadium Shah Alam",0,"2026-12-04 10:57",248,37.9,53,2],["R0456","S04-J1-RAD","Seksyen 4","Seksyen 4 Junction",2,"2026-12-05 06:49",138,54.0,30,0],["R0457","S14-J2-RAD","Seksyen 14","Tasik Shah Alam",2,"2026-12-01 16:36",148,58.2,24,0],["R0458","S01-J1-LOOP","Seksyen 1","UiTM Main Gate",1,"2026-12-05 16:48",247,38.6,52,0],["R0459","S14-J2-CAM","Seksyen 14","Tasik Shah Alam",0,"2026-12-03 14:19",174,49.8,36,0],["R0460","S02-J1-RAD","Seksyen 2","Seksyen 2 Roundabout",2,"2026-12-07 16:35",193,44.9,43,0],["R0461","S01-J1-LOOP","Seksyen 1","UiTM Main Gate",1,"2026-12-07 12:15",336,27.4,68,4],["R0462","S04-J2-LOOP","Seksyen 4","Fire & Rescue Station",1,"2026-12-01 10:27",150,54.0,30,0],["R0463","S14-J1-RAD","Seksyen 14","Masjid Sultan Salahuddin",2,"2026-12-01 19:53",281,33.7,59,0],["R0464","S14-J1-RAD","Seksyen 14","Masjid Sultan Salahuddin",2,"2026-12-04 21:11",187,47.0,40,1],["R0465","S07-J2-LOOP","Seksyen 7","Hospital Shah Alam",1,"2026-12-03 16:25",132,57.5,25,0],["R0466","S14-J2-CAM","Seksyen 14","Tasik Shah Alam",0,"2026-12-01 18:22",375,20.4,78,2],["R0467","S07-J1-LOOP","Seksyen 7","i-City Junction",1,"2026-12-04 15:13",337,23.2,74,2],["R0468","S14-J1-CAM","Seksyen 14","Masjid Sultan Salahuddin",0,"2026-12-07 13:11",134,56.1,27,0],["R0469","S01-J2-CAM","Seksyen 1","Persiaran Ilmu Junction",0,"2026-12-07 18:49",260,35.1,57,0],["R0470","S04-J1-CAM","Seksyen 4","Seksyen 4 Junction",0,"2026-12-02 16:01",122,61.0,20,0],["R0471","S13-J1-RAD","Seksyen 13","Stadium Shah Alam",2,"2026-12-07 13:11",256,40.0,50,0],["R0472","S01-J1-RAD","Seksyen 1","UiTM Main Gate",2,"2026-12-05 16:13",312,31.6,62,2],["R0473","S01-J2-LOOP","Seksyen 1","Persiaran Ilmu Junction",1,"2026-12-07 14:09",148,51.9,33,4],["R0474","S02-J2-LOOP","Seksyen 2","Seksyen 2 Shops",1,"2026-12-07 09:56",215,43.5,45,0],["R0475","S01-J2-CAM","Seksyen 1","Persiaran Ilmu Junction",0,"2026-12-01 18:01",271,35.1,57,0],["R0476","S02-J2-CAM","Seksyen 2","Seksyen 2 Shops",0,"2026-12-06 12:07",129,58.2,24,0],["R0477","S01-J1-CAM","Seksyen 1","UiTM Main Gate",0,"2026-12-06 13:32",319,27.4,68,0],["R0478","S13-J2-CAM","Seksyen 13","AEON Mall Junction",0,"2026-12-01 15:22",238,42.1,47,0],["R0479","S07-J1-RAD","Seksyen 7","i-City Junction",2,"2026-12-03 10:14",433,12.0,90,1],["R0480","S14-J2-RAD","Seksyen 14","Tasik Shah Alam",2,"2026-12-05 12:30",168,54.7,29,0],["R0481","S14-J1-RAD","Seksyen 14","Masjid Sultan Salahuddin",2,"2026-12-05 17:01",189,47.0,40,0],["R0482","S01-J2-RAD","Seksyen 1","Persiaran Ilmu Junction",2,"2026-12-02 06:37",210,44.9,43,0],["R0483","S04-J2-CAM","Seksyen 4","Fire & Rescue Station",0,"2026-12-06 12:01",159,51.2,34,0],["R0484","S02-J2-CAM","Seksyen 2","Seksyen 2 Shops",0,"2026-12-07 10:01",113,58.9,23,0],["R0485","S14-J2-CAM","Seksyen 14","Tasik Shah Alam",0,"2026-12-02 15:50",217,46.3,41,4],["R0486","S04-J2-RAD","Seksyen 4","Fire & Rescue Station",2,"2026-12-02 09:21",183,48.4,38,0],["R0487","S04-J2-LOOP","Seksyen 4","Fire & Rescue Station",1,"2026-12-01 16:14",248,37.9,53,1],["R0488","S01-J2-CAM","Seksyen 1","Persiaran Ilmu Junction",0,"2026-12-06 17:05",199,49.1,37,0],["R0489","S07-J2-CAM","Seksyen 7","Hospital Shah Alam",0,"2026-12-07 11:55",191,48.4,38,0],["R0490","S02-J2-RAD","Seksyen 2","Seksyen 2 Shops",2,"2026-12-05 14:59",146,55.4,28,0],["R0491","S13-J1-LOOP","Seksyen 13","Stadium Shah Alam",1,"2026-12-01 11:18",266,38.6,52,0],["R0492","S14-J2-CAM","Seksyen 14","Tasik Shah Alam",0,"2026-12-07 12:47",218,46.3,41,0],["R0493","S07-J1-RAD","Seksyen 7","i-City Junction",2,"2026-12-01 19:09",391,19.0,80,0],["R0494","S02-J2-LOOP","Seksyen 2","Seksyen 2 Shops",1,"2026-12-04 09:27",165,49.8,36,0],["R0495","S13-J1-LOOP","Seksyen 13","Stadium Shah Alam",1,"2026-12-04 21:51",263,35.1,57,0],["R0496","S07-J1-LOOP","Seksyen 7","i-City Junction",1,"2026-12-03 17:49",426,13.4,88,0],["R0497","S01-J1-RAD","Seksyen 1","UiTM Main Gate",2,"2026-12-06 09:31",347,26.0,70,4],["R0498","S02-J2-CAM","Seksyen 2","Seksyen 2 Shops",0,"2026-12-07 20:28",91,61.0,20,3],["R0499","S13-J2-CAM","Seksyen 13","AEON Mall Junction",0,"2026-12-04 19:00",361,19.0,80,0],["R0500","S02-J1-CAM","Seksyen 2","Seksyen 2 Roundabout",0,"2026-12-01 12:32",207,47.0,40,0],["R0501","S01-J1-CAM","Seksyen 1","UiTM Main Gate",0,"2026-12-01 08:02",345,23.9,73,0],["R0502","S13-J2-RAD","Seksyen 13","AEON Mall Junction",2,"2026-12-05 14:16",308,30.2,64,4],["R0503","S04-J1-RAD","Seksyen 4","Seksyen 4 Junction",2,"2026-12-07 14:07",140,53.3,31,0],["R0504","S01-J2-LOOP","Seksyen 1","Persiaran Ilmu Junction",1,"2026-12-05 17:36",302,31.6,62,0],["R0505","S01-J2-CAM","Seksyen 1","Persiaran Ilmu Junction",0,"2026-12-02 16:02",78,63.1,17,0],["R0506","S02-J2-CAM","Seksyen 2","Seksyen 2 Shops",0,"2026-12-01 09:08",221,45.6,42,0],["R0507","S04-J1-LOOP","Seksyen 4","Seksyen 4 Junction",1,"2026-12-06 08:49",279,33.7,59,0],["R0508","S13-J2-RAD","Seksyen 13","AEON Mall Junction",2,"2026-12-03 16:48",340,23.2,74,0],["R0509","S14-J2-LOOP","Seksyen 14","Tasik Shah Alam",1,"2026-12-07 07:57",287,35.8,56,3],["R0510","S13-J1-CAM","Seksyen 13","Stadium Shah Alam",0,"2026-12-03 21:12",307,33.0,60,0],["R0511","S07-J2-LOOP","Seksyen 7","Hospital Shah Alam",1,"2026-12-07 07:53",278,35.8,56,0],["R0512","S07-J1-LOOP","Seksyen 7","i-City Junction",1,"2026-12-05 10:03",381,19.7,79,3],["R0513","S02-J1-CAM","Seksyen 2","Seksyen 2 Roundabout",0,"2026-12-01 18:34",300,30.2,64,0],["R0514","S07-J2-CAM","Seksyen 7","Hospital Shah Alam",0,"2026-12-03 09:38",305,33.7,59,0],["R0515","S01-J1-LOOP","Seksyen 1","UiTM Main Gate",1,"2026-12-06 07:03",292,30.2,64,0],["R0516","S07-J1-LOOP","Seksyen 7","i-City Junction",1,"2026-12-07 16:46",327,28.8,66,1],["R0517","S14-J2-LOOP","Seksyen 14","Tasik Shah Alam",1,"2026-12-02 07:15",255,37.9,53,0],["R0518","S02-J1-RAD","Seksyen 2","Seksyen 2 Roundabout",2,"2026-12-06 17:23",398,16.2,84,1],["R0519","S07-J2-RAD","Seksyen 7","Hospital Shah Alam",2,"2026-12-04 09:13",233,40.0,50,0],["R0520","S01-J2-RAD","Seksyen 1","Persiaran Ilmu Junction",2,"2026-12-04 21:52",180,51.9,33,0],["R0521","S07-J1-CAM","Seksyen 7","i-City Junction",0,"2026-12-06 22:14",399,15.5,85,1],["R0522","S02-J1-CAM","Seksyen 2","Seksyen 2 Roundabout",0,"2026-12-03 06:34",327,28.8,66,0],["R0523","S13-J2-CAM","Seksyen 13","AEON Mall Junction",0,"2026-12-05 11:19",226,41.4,48,4],["R0524","S07-J2-LOOP","Seksyen 7","Hospital Shah Alam",1,"2026-12-06 16:23",273,37.2,54,1],["R0525","S13-J2-RAD","Seksyen 13","AEON Mall Junction",2,"2026-12-05 13:12",410,14.8,86,1],["R0526","S01-J1-LOOP","Seksyen 1","UiTM Main Gate",1,"2026-12-01 16:14",334,24.6,72,0],["R0527","S01-J1-CAM","Seksyen 1","UiTM Main Gate",0,"2026-12-04 16:09",244,40.7,49,0],["R0528","S14-J1-RAD","Seksyen 14","Masjid Sultan Salahuddin",2,"2026-12-07 14:35",267,36.5,55,1],["R0529","S13-J2-RAD","Seksyen 13","AEON Mall Junction",2,"2026-12-02 20:38",310,30.9,63,0],["R0530","S02-J2-RAD","Seksyen 2","Seksyen 2 Shops",2,"2026-12-06 07:24",277,35.8,56,0],["R0531","S02-J1-RAD","Seksyen 2","Seksyen 2 Roundabout",2,"2026-12-01 19:16",365,23.9,73,0],["R0532","S01-J2-RAD","Seksyen 1","Persiaran Ilmu Junction",2,"2026-12-06 14:54",227,44.9,43,2],["R0533","S02-J1-LOOP","Seksyen 2","Seksyen 2 Roundabout",1,"2026-12-04 17:34",358,19.7,79,3],["R0534","S13-J1-LOOP","Seksyen 13","Stadium Shah Alam",1,"2026-12-03 10:57",238,37.9,53,0],["R0535","S01-J2-RAD","Seksyen 1","Persiaran Ilmu Junction",2,"2026-12-01 19:25",307,30.2,64,0],["R0536","S13-J2-RAD","Seksyen 13","AEON Mall Junction",2,"2026-12-03 07:47",340,26.0,70,0],["R0537","S02-J2-LOOP","Seksyen 2","Seksyen 2 Shops",1,"2026-12-03 15:40",233,44.9,43,0],["R0538","S07-J2-RAD","Seksyen 7","Hospital Shah Alam",2,"2026-12-01 16:46",229,45.6,42,0],["R0539","S04-J2-CAM","Seksyen 4","Fire & Rescue Station",0,"2026-12-01 06:44",139,54.7,29,0],["R0540","S07-J1-CAM","Seksyen 7","i-City Junction",0,"2026-12-06 10:37",311,27.4,68,1]],"roads":[["UiTM Main Gate","Persiaran Ilmu Junction",0.6,40],["UiTM Main Gate","Seksyen 2 Roundabout",0.8,50],["UiTM Main Gate","i-City Junction",2.5,60],["Persiaran Ilmu Junction","Seksyen 2 Roundabout",0.9,50],["Persiaran Ilmu Junction","Seksyen 4 Junction",2.0,50],["Seksyen 2 Roundabout","Seksyen 2 Shops",0.5,40],["Seksyen 2 Roundabout","Masjid Sultan Salahuddin",2.0,60],["Seksyen 2 Shops","Seksyen 4 Junction",1.5,50],["Seksyen 4 Junction","Fire & Rescue Station",0.9,50],["Fire & Rescue Station","Masjid Sultan Salahuddin",1.8,60],["Fire & Rescue Station","Tasik Shah Alam",2.6,60],["i-City Junction","Hospital Shah Alam",1.6,60],["Hospital Shah Alam","Stadium Shah Alam",3.0,70],["Stadium Shah Alam","AEON Mall Junction",1.1,50],["Stadium Shah Alam","Masjid Sultan Salahuddin",2.8,60],["AEON Mall Junction","Tasik Shah Alam",2.3,60],["Masjid Sultan Salahuddin","Tasik Shah Alam",0.8,40]]};
+const CODE = {"HashTable._hash":{"f":"auth.py","s":24,"l":["    def _hash(self, key):","        \"\"\"Polynomial rolling hash function -> bucket index.\"\"\"","        h = 0","        for ch in key:","            h = (h * 37 + ord(ch)) % self.size","        return h"]},"hash_password":{"f":"auth.py","s":51,"l":["def hash_password(password, salt):","    \"\"\"SHA-256 hashing algorithm (salt + password) -> 64-character hex digest.\"\"\"","    return hashlib.sha256((salt + password).encode(\"utf-8\")).hexdigest()"]},"AuthSystem.login":{"f":"auth.py","s":80,"l":["    def login(self, username, password):","        rec = self.users.get(username)","        if rec is None:","            return None","        if hash_password(password, rec[\"salt\"]) == rec[\"hash\"]:   # compare hashes","            return rec[\"role\"]","        return None"]},"SensorLinkedList.insert_at_beginning":{"f":"task1_linked_list.py","s":71,"l":["    def insert_at_beginning(self, data):              # scenario 1: head","        node = Node(data)","        node.next = self.head","        self.head = node","        if self.tail is None:","            self.tail = node","        self.size += 1"]},"SensorLinkedList.insert_at_position":{"f":"task1_linked_list.py","s":79,"l":["    def insert_at_position(self, pos, data):          # scenario 2: middle","        if pos <= 1 or self.head is None:","            return self.insert_at_beginning(data)","        if pos > self.size:","            return self.insert_at_end(data)","        prev = self.head","        for _ in range(pos - 2):                      # stop at node before pos","            prev = prev.next","        node = Node(data)","        node.next = prev.next","        prev.next = node","        self.size += 1"]},"SensorLinkedList.insert_at_end":{"f":"task1_linked_list.py","s":92,"l":["    def insert_at_end(self, data):                    # scenario 3: tail","        node = Node(data)","        if self.head is None:","            self.head = self.tail = node","        else:","            self.tail.next = node","            self.tail = node","        self.size += 1"]},"SensorLinkedList.delete_at_beginning":{"f":"task1_linked_list.py","s":102,"l":["    def delete_at_beginning(self):                    # scenario 1: head (dequeue)","        if self.head is None:","            return None","        removed = self.head","        self.head = removed.next","        if self.head is None:","            self.tail = None","        self.size -= 1","        return removed.data"]},"SensorLinkedList.delete_by_id":{"f":"task1_linked_list.py","s":112,"l":["    def delete_by_id(self, record_id):                # scenario 2: middle","        if self.head is None:","            return None","        if self.head.data.record_id == record_id:","            return self.delete_at_beginning()","        prev = self.head","        while prev.next and prev.next.data.record_id != record_id:","            prev = prev.next","        if prev.next is None:","            return None                               # ID not found","        removed = prev.next","        prev.next = removed.next                      # bypass the node","        if removed is self.tail:","            self.tail = prev","        self.size -= 1","        return removed.data"]},"SensorLinkedList.delete_at_end":{"f":"task1_linked_list.py","s":129,"l":["    def delete_at_end(self):                          # scenario 3: tail","        if self.head is None:","            return None","        if self.head is self.tail:","            return self.delete_at_beginning()","        prev = self.head","        while prev.next is not self.tail:             # walk to 2nd last node","            prev = prev.next","        removed = self.tail","        prev.next = None","        self.tail = prev","        self.size -= 1","        return removed.data"]},"SensorLinkedList._merge_sort":{"f":"task1_linked_list.py","s":154,"l":["    def _merge_sort(self, head):","        if head is None or head.next is None:","            return head","        slow, fast = head, head.next                  # find middle node","        while fast and fast.next:","            slow, fast = slow.next, fast.next.next","        right = slow.next","        slow.next = None                              # split into two halves","        return self._merge(self._merge_sort(head), self._merge_sort(right))"]},"SensorLinkedList._merge":{"f":"task1_linked_list.py","s":164,"l":["    def _merge(self, a, b):","        dummy = tail = Node(None)","        while a and b:","            self.comparisons += 1","            if a.data.congestion >= b.data.congestion:","                tail.next, a = a, a.next","            else:","                tail.next, b = b, b.next","            tail = tail.next","        tail.next = a if a else b","        return dummy.next"]},"ZoneTree.preorder":{"f":"task2_tree.py","s":76,"l":["    def preorder(self, node=None, out=None):","        \"\"\"Root -> children (top-down: City before its districts).\"\"\"","        node = node or self.root","        out = [] if out is None else out","        out.append(node)","        for c in node.children:","            self.preorder(c, out)","        return out"]},"ZoneTree.postorder":{"f":"task2_tree.py","s":85,"l":["    def postorder(self, node=None, out=None):","        \"\"\"Children -> root (bottom-up: sensors before their intersection).\"\"\"","        node = node or self.root","        out = [] if out is None else out","        for c in node.children:","            self.postorder(c, out)","        out.append(node)","        return out"]},"ZoneTree.level_order":{"f":"task2_tree.py","s":94,"l":["    def level_order(self):","        \"\"\"Breadth-first, level by level, using a queue.\"\"\"","        out, queue = [], deque([self.root])","        while queue:","            node = queue.popleft()","            out.append(node)","            queue.extend(node.children)","        return out"]},"ZoneTree.search":{"f":"task2_tree.py","s":104,"l":["    def search(self, name):","        \"\"\"Depth-first search for a node by (part of) its name.\"\"\"","        stack, steps = [self.root], 0","        while stack:","            node = stack.pop()","            steps += 1","            if name.lower() in node.name.lower():","                return node, steps","            stack.extend(reversed(node.children))","        return None, steps"]},"SensorBST.inorder":{"f":"task2_tree.py","s":168,"l":["    def inorder(self, node=\"root\", out=None):","        \"\"\"Left -> root -> right: gives sensor IDs in sorted order.\"\"\"","        node = self.root if node == \"root\" else node","        out = [] if out is None else out","        if node:","            self.inorder(node.left, out)","            out.append(node)","            self.inorder(node.right, out)","        return out"]},"SensorBST.search":{"f":"task2_tree.py","s":178,"l":["    def search(self, key):","        \"\"\"Binary search: go left if smaller, right if bigger. O(log n).\"\"\"","        cur, steps = self.root, 0","        while cur:","            steps += 1","            if key == cur.key:","                return cur, steps","            cur = cur.left if key < cur.key else cur.right","        return None, steps"]},"RoadGraph.bfs":{"f":"task3_graph.py","s":66,"l":["    def bfs(self, start, goal):","        \"\"\"Breadth-first search: is there a route? fewest intersections.\"\"\"","        parent = {start: None}","        order, queue = [], deque([start])","        while queue:","            node = queue.popleft()","            order.append(node)","            if node == goal:","                break","            for nb in self.open_neighbours(node):","                if nb not in parent:","                    parent[nb] = node","                    queue.append(nb)","        if goal not in parent:","            return None, order","        path, node = [], goal","        while node is not None:","            path.append(node)","            node = parent[node]","        return path[::-1], order"]},"RoadGraph.dfs":{"f":"task3_graph.py","s":87,"l":["    def dfs(self, start):","        \"\"\"Depth-first search (stack): every intersection reachable from start.\"\"\"","        visited, order, stack = set(), [], [start]","        while stack:","            node = stack.pop()","            if node in visited:","                continue","            visited.add(node)","            order.append(node)","            for nb in reversed(self.open_neighbours(node)):","                if nb not in visited:","                    stack.append(nb)","        return order"]},"RoadGraph.dijkstra":{"f":"task3_graph.py","s":102,"l":["    def dijkstra(self, start, goal):","        \"\"\"Always expand the closest unvisited node (greedy choice).\"\"\"","        dist = {n: float(\"inf\") for n in self.adj}","        prev = {n: None for n in self.adj}","        dist[start] = 0","        pq, done = [(0, start)], set()","        while pq:","            d, node = heapq.heappop(pq)","            if node in done:","                continue","            done.add(node)","            if node == goal:","                break","            for nb in self.open_neighbours(node):","                new_d = d + self.travel_time(node, nb)","                if new_d < dist[nb]:                  # relaxation","                    dist[nb] = new_d","                    prev[nb] = node","                    heapq.heappush(pq, (new_d, nb))","        if dist[goal] == float(\"inf\"):","            return None, None","        path, node = [], goal","        while node:","            path.append(node)","            node = prev[node]","        return path[::-1], dist[goal]"]},"RoadGraph.prim":{"f":"task3_graph.py","s":130,"l":["    def prim(self, start):","        \"\"\"Grow one tree, always adding the shortest cable leaving it.\"\"\"","        in_tree, mst = {start}, []","        pq = [(e[\"km\"], start, nb) for nb, e in self.adj[start].items()]","        heapq.heapify(pq)","        while pq and len(in_tree) < len(self.adj):","            km, a, b = heapq.heappop(pq)","            if b in in_tree:","                continue","            in_tree.add(b)","            mst.append((a, b, km))","            for nb, e in self.adj[b].items():","                if nb not in in_tree:","                    heapq.heappush(pq, (e[\"km\"], b, nb))","        return mst"]},"RoadGraph.kruskal":{"f":"task3_graph.py","s":147,"l":["    def kruskal(self):","        \"\"\"Sort all roads by length, add if it does not form a cycle.\"\"\"","        edges = sorted({(e[\"km\"], min(a, b), max(a, b))","                        for a in self.adj for b, e in self.adj[a].items()})","        parent = {n: n for n in self.adj}             # union-find (disjoint set)","","        def find(x):","            while parent[x] != x:","                parent[x] = parent[parent[x]]         # path compression","                x = parent[x]","            return x","","        mst = []","        for km, a, b in edges:","            ra, rb = find(a), find(b)","            if ra != rb:                              # different sets -> no cycle","                parent[ra] = rb","                mst.append((a, b, km))","            if len(mst) == len(self.adj) - 1:","                break","        return mst"]}};
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = n => n.toLocaleString('en-US');
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const toast = m => { const d = document.createElement('div'); d.textContent = m; $('#toast').appendChild(d); setTimeout(() => d.remove(), 2400); };
+const TR = c => c >= 60 ? '#d93025' : c >= 45 ? '#f2a900' : '#1fa463';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- SHA-256 ---------- */
+function sha256(str) {
+  const ascii = unescape(encodeURIComponent(str)), rr = (v, a) => (v >>> a) | (v << (32 - a)), mw = 2 ** 32, words = [], bl = ascii.length * 8;
+  let hash = [], k = [], pc = 0; const comp = {};
+  for (let c = 2; pc < 64; c++) if (!comp[c]) { for (let i = 0; i < 313; i += c) comp[i] = c; hash[pc] = (Math.pow(c, .5) * mw) | 0; k[pc++] = (Math.pow(c, 1 / 3) * mw) | 0; }
+  let s = ascii + '\x80'; while (s.length % 64 - 56) s += '\x00';
+  for (let i = 0; i < s.length; i++) words[i >> 2] |= s.charCodeAt(i) << ((3 - i) % 4) * 8;
+  words[words.length] = (bl / mw) | 0; words[words.length] = bl;
+  for (let j = 0; j < words.length;) {
+    const w = words.slice(j, j += 16), old = hash; hash = hash.slice(0, 8);
+    for (let i = 0; i < 64; i++) {
+      const w15 = w[i - 15], w2 = w[i - 2], a = hash[0], e = hash[4];
+      const t1 = hash[7] + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & hash[5]) ^ (~e & hash[6])) + k[i] + (w[i] = i < 16 ? w[i] : (w[i - 16] + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))) | 0);
+      const t2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+      hash = [(t1 + t2) | 0].concat(hash); hash[4] = (hash[4] + t1) | 0;
+    }
+    for (let i = 0; i < 8; i++) hash[i] = (hash[i] + old[i]) | 0;
+  }
+  let out = ''; for (let i = 0; i < 8; i++) for (let j = 3; j + 1; j--) { const b = (hash[i] >> (j * 8)) & 255; out += (b < 16 ? '0' : '') + b.toString(16); }
+  return out;
+}
+
+/* ---------- code panel + step player ---------- */
+function codeHTML(key, line) {
+  const c = CODE[key]; return c.l.map((t, i) => `<div${c.s + i === line ? ' class="on"' : ''}><span>${c.s + i}</span>${esc(t) || ' '}</div>`).join('');
+}
+function lineOf(key, marker) {
+  if (!marker) return null; const c = CODE[key]; let [m, nth] = Array.isArray(marker) ? marker : [marker, 1];
+  for (let i = 0; i < c.l.length; i++) if (c.l[i].includes(m) && --nth === 0) return c.s + i;
+  return null;
+}
+function showCode(fileEl, codeEl, key, marker) {
+  const c = CODE[key], ln = lineOf(key, marker);
+  fileEl.innerHTML = `<span>${esc(c.f)} · ${esc(key.split('.').pop())}()</span><span class="mute">${ln ? 'line ' + ln : 'lines ' + c.s + '–' + (c.s + c.l.length - 1)}</span>`;
+  codeEl.innerHTML = codeHTML(key, ln);
+  const on = codeEl.querySelector('.on'); if (on) codeEl.scrollTop = on.offsetTop - codeEl.clientHeight / 2;
+}
+class Player {
+  constructor(id) {
+    this.el = $(id);
+    this.el.innerHTML = `<div class="pbar"><button data-a="first" aria-label="First step">⏮</button><button data-a="prev" aria-label="Previous step">◀</button><button data-a="play" class="solid" aria-label="Play or pause">▶ Play</button><button data-a="next" aria-label="Next step">▶|</button>
+      <div class="prog"><i></i></div><span class="mono" style="font-size:13px" data-r="cnt">0 / 0</span>
+      <select aria-label="Speed" data-r="spd"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="10">10×</option></select></div>
+      <div class="pmsg" data-r="msg">Choose an operation above to load it here, then press Play or step through it.</div><div class="pdata" data-r="data" hidden></div>
+      <div class="cfile" data-r="file"></div><div class="code" data-r="code"></div>`;
+    this.r = n => this.el.querySelector(`[data-r=${n}]`);
+    this.steps = []; this.i = -1; this.t = null;
+    this.el.querySelector('.pbar').onclick = e => { const a = e.target.closest('[data-a]'); if (!a) return;
+      ({ first: () => { this.pause(); this.go(0); }, prev: () => { this.pause(); this.go(this.i - 1); }, next: () => { this.pause(); this.go(this.i + 1); }, play: () => this.t ? this.pause() : this.play() })[a.dataset.a](); };
+  }
+  load(key, steps, render, opt = {}) {
+    this.pause(); this.ended = false; this.key = key; this.steps = steps; this.render = render; this.opt = opt; this.i = -1;
+    if (opt.speed) this.r('spd').value = String(opt.speed);
+    this.done = new Promise(res => this._res = res);
+    this.go(0); return this;
+  }
+  go(i) {
+    if (!this.steps.length) return; i = Math.max(0, Math.min(this.steps.length - 1, i)); this.i = i; const s = this.steps[i];
+    this.render(s, i); this.r('msg').textContent = s.msg || '';
+    const dt = this.r('data'); dt.hidden = !s.data; dt.textContent = s.data || '';
+    showCode(this.r('file'), this.r('code'), s.fn || this.key, s.ln);
+    this.el.querySelector('.prog i').style.width = (i + 1) / this.steps.length * 100 + '%';
+    this.r('cnt').textContent = `${i + 1} / ${this.steps.length}`;
+    if (i === this.steps.length - 1) { this.pause(); if (!this.ended) { this.ended = true; this.opt.onEnd && this.opt.onEnd(); this._res && this._res(); } } else this.ended = false;
+  }
+  play() {
+    if (this.i >= this.steps.length - 1) this.go(0);
+    this.el.querySelector('[data-a=play]').textContent = '⏸ Pause';
+    const tick = () => { this.go(this.i + 1); if (this.i < this.steps.length - 1) this.t = setTimeout(tick, 650 / +this.r('spd').value); };
+    this.t = setTimeout(tick, 650 / +this.r('spd').value);
+    return this.done;
+  }
+  pause() { clearTimeout(this.t); this.t = null; const b = this.el.querySelector('[data-a=play]'); if (b) b.textContent = '▶ Play'; }
+}
+const P1 = new Player('#p1'), P2 = new Player('#p2'), P3 = new Player('#p3');
+
+/* ---------- auth ---------- */
+const SIZE = 31, table = Array.from({ length: SIZE }, () => []);
+const bucketOf = k => { let h = 0; for (const ch of k) h = (h * 37 + ch.charCodeAt(0)) % SIZE; return h; };
+const mkSalt = () => { const a = new Uint8Array(8); crypto.getRandomValues(a); return [...a].map(b => b.toString(16).padStart(2, '0')).join(''); };
+const getUser = u => (table[bucketOf(u)].find(p => p[0] === u) || [])[1];
+const register = (u, p, role) => { if (getUser(u)) return false; const s = mkSalt(); table[bucketOf(u)].push([u, { salt: s, role, hash: sha256(s + p) }]); return true; };
+register('admin', 'Admin@532', 'Traffic Control Officer');
+let attempts = 3, who = 'not logged in';
+const drawBuckets = on => $('#buckets').innerHTML = table.map((b, i) => `<div class="bk${i === on ? ' on' : ''}">[${i}]${b.map(p => `<b>${esc(p[0])}</b>`).join('')}</div>`).join('');
+function authShow(u, p, marker) {
+  const b = bucketOf(u), rec = getUser(u);
+  $('#hB').textContent = `h = h·37 + char (mod 31) → "${u}" is in bucket ${b}`;
+  $('#hS').textContent = rec ? rec.salt : `no user "${u}" in bucket ${b}`;
+  $('#hC').textContent = rec ? sha256(rec.salt + p) : '–';
+  $('#hH').textContent = rec ? rec.hash : '–';
+  drawBuckets(b); showCode($('#authFile'), $('#authCode'), 'AuthSystem.login', marker); return rec;
+}
+const authMsg = (ok, t) => { const r = $('#authRes'); r.hidden = false; r.className = 'res ' + (ok ? 'ok' : 'bad'); r.textContent = t; };
+function doLogin() {
+  if (attempts <= 0) return authMsg(false, 'Access locked after 3 failed attempts. Press Reset attempts.');
+  const u = $('#aUser').value.trim(), p = $('#aPass').value, rec = authShow(u, p, 'if hash_password(password, rec["salt"]) == rec["hash"]');
+  if (rec && sha256(rec.salt + p) === rec.hash) { attempts = 3; who = u; authMsg(true, `✓ Login successful. Welcome ${u} (${rec.role}). The hashes match.`); }
+  else { attempts--; authMsg(false, `✕ Invalid username or password. ${attempts} attempt(s) left.`); }
+}
+$('#loginBtn').onclick = doLogin;
+$('#regBtn').onclick = () => { const u = $('#aUser').value.trim(), p = $('#aPass').value;
+  if (u.length < 3 || p.length < 6) return authMsg(false, 'Username needs 3+ characters and password 6+ characters.');
+  if (!register(u, p, 'Traffic Operator')) return authMsg(false, 'Username already exists.');
+  authShow(u, p); authMsg(true, `Registered "${u}" in bucket ${bucketOf(u)}. Only the salt and SHA-256 hash were stored.`); };
+$('#unlockBtn').onclick = () => { attempts = 3; $('#authRes').hidden = true; };
+
+/* ---------- Task 1: linked list ---------- */
+const toRec = a => ({ rid: a[0], sid: a[1], district: a[2], inter: a[3], type: D.types[a[4]], time: a[5], veh: a[6], spd: a[7], cong: a[8], inc: D.incs[a[9]] });
+class Node { constructor(d) { this.d = d; this.next = null; } }
+class LL {
+  constructor() { this.head = this.tail = null; this.size = 0; }
+  insertEnd(d) { const n = new Node(d); if (!this.head) this.head = this.tail = n; else { this.tail.next = n; this.tail = n; } this.size++; }
+  insertHead(d) { const n = new Node(d); n.next = this.head; this.head = n; if (!this.tail) this.tail = n; this.size++; }
+  insertAt(pos, d) { if (pos <= 1 || !this.head) return this.insertHead(d); if (pos > this.size) return this.insertEnd(d);
+    let p = this.head; for (let i = 0; i < pos - 2; i++) p = p.next; const n = new Node(d); n.next = p.next; p.next = n; this.size++; }
+  delHead() { if (!this.head) return null; const r = this.head; this.head = r.next; if (!this.head) this.tail = null; this.size--; return r.d; }
+  delId(id) { if (!this.head) return null; if (this.head.d.rid === id) return this.delHead();
+    let p = this.head; while (p.next && p.next.d.rid !== id) p = p.next; if (!p.next) return null;
+    const r = p.next; p.next = r.next; if (r === this.tail) this.tail = p; this.size--; return r.d; }
+  delEnd() { if (!this.head) return null; if (this.head === this.tail) return this.delHead();
+    let p = this.head; while (p.next !== this.tail) p = p.next; const r = this.tail; p.next = null; this.tail = p; this.size--; return r.d; }
+  first(n) { const o = []; let x = this.head; while (x && o.length < n) { o.push(x.d); x = x.next; } return o; }
+  indexOf(id) { let i = 0, x = this.head; while (x) { if (x.d.rid === id) return i; x = x.next; i++; } return -1; }
+  *[Symbol.iterator]() { let n = this.head; while (n) { yield n.d; n = n.next; } }
+}
+function mergeSortLL(list) { let c = 0;
+  const merge = (a, b) => { const dm = new Node(null); let t = dm; while (a && b) { c++; if (a.d.cong >= b.d.cong) { t.next = a; a = a.next; } else { t.next = b; b = b.next; } t = t.next; } t.next = a || b; return dm.next; };
+  const ms = h => { if (!h || !h.next) return h; let s = h, f = h.next; while (f && f.next) { s = s.next; f = f.next.next; } const r = s.next; s.next = null; return merge(ms(h), ms(r)); };
+  list.head = ms(list.head); let n = list.head; while (n && n.next) n = n.next; list.tail = n; return c; }
+function bubbleLL(list) { let c = 0, sw = true; while (sw) { sw = false; let n = list.head; while (n && n.next) { c++; if (n.d.cong < n.next.d.cong) { [n.d, n.next.d] = [n.next.d, n.d]; sw = true; } n = n.next; } } return c; }
+
+let ll, sortInfo = null, sorted = false;
+const SENSORS = [...new Map(D.recs.map(a => [a[1], a])).values()].sort((a, b) => a[1] < b[1] ? -1 : 1);
+$('#inSensor').innerHTML = SENSORS.map(a => `<option value="${esc(a[1])}">${esc(a[1])} · ${esc(a[3])}</option>`).join('');
+$('#inSensor').value = 'S07-J1-CAM';
+$('#inInc').innerHTML = D.incs.map(i => `<option>${esc(i)}</option>`).join(''); $('#inInc').value = 'Accident';
+const loadLL = () => { ll = new LL(); D.recs.forEach(a => ll.insertEnd(toRec(a))); sortInfo = null; sorted = false; };
+const nextId = () => 'R' + String(Math.max(0, ...[...ll].map(r => +r.rid.slice(1))) + 1).padStart(4, '0');
+
+function card(r, tags = [], cls = '') {
+  return `<div class="nd ${cls}"><div class="tg">${tags.map(t => `<em class="${t === 'prev' ? 'p' : ''}">${t}</em>`).join('')}</div>
+    <b>${esc(r.rid)}</b><div class="n" title="${esc(r.inter)}">${esc(r.inter)}</div>
+    <div class="m"><span>${esc(r.sid)}</span><span class="cg" style="background:${TR(r.cong)}">${r.cong}%</span></div>
+    <div class="m"><span>${esc(r.time.slice(5))}</span><span>${esc(r.inc === 'None' ? '' : r.inc)}</span></div></div>`;
+}
+// view: {items, size, tail, prev, hi, cut, ghost:{rec,after,linked}, tailCut, tailNew}
+function renderChain(v) {
+  let h = '';
+  const arrow = k => `<span class="ar${v.cut === k + 1 ? ' sk' : ''}">${v.cut === k + 1 && v.bypass ? '⤼' : '→'}</span>`;
+  if (v.ghost && v.ghost.after === -1) h += card(v.ghost.rec, ['new'], 'new' + (v.ghost.linked ? ' lk' : '')) + '<span class="ar">→</span>';
+  v.items.forEach((r, k) => {
+    const tags = []; if (k === 0 && !(v.ghost && v.ghost.after === -1 && v.ghost.linked)) tags.push('HEAD'); if (v.prev === k) tags.push('prev');
+    if (k === v.size - 1 && !v.tail) tags.push('TAIL');
+    h += card(r, tags, (v.hi === k ? 'hi ' : '') + (v.cut === k ? 'cut' : '')) + (k < v.items.length - 1 || v.tail ? arrow(k) : '<span class="ar">→ None</span>');
+    if (v.ghost && v.ghost.after === k) h += card(v.ghost.rec, ['node'], 'new' + (v.ghost.linked ? ' lk' : '')) + '<span class="ar">→</span>';
+  });
+  if (v.tail) { if (v.size > v.items.length + 1) h += `<div class="gap">… ${fmt(v.size - v.items.length - 1)} nodes …</div><span class="ar">→</span>`;
+    h += card(v.tail, v.prevTail ? ['TAIL', 'prev'] : ['TAIL'], v.tailCut ? 'cut' : v.tailHi ? 'hi' : '') + '<span class="ar">→ None</span>';
+    if (v.tailNew) h += card(v.tailNew.rec, ['node'], 'new' + (v.tailNew.linked ? ' lk' : '')) + '<span class="ar">→ None</span>'; }
+  if (!v.items.length) h = '<div class="mute mono">head → None (empty list)</div>';
+  $('#chain').innerHTML = h; $('#llSize').textContent = fmt(v.size);
+}
+const view = (extra = {}) => { const items = ll.first(8); return { items, size: ll.size, tail: ll.size > 8 ? ll.tail.d : null, ...extra }; };
+const drawLL = () => { renderChain(view()); $('#msView').hidden = true; drawBars(); $('#delId').value ||= (ll.first(4)[3] || {}).rid || ''; };
+function drawBars() {
+  if (!sortInfo) { $('#bars').innerHTML = ''; return; }
+  const { b, m, n } = sortInfo;
+  $('#bars').innerHTML = `<div class="mute" style="font-size:14px">Comparisons to sort all ${fmt(n)} nodes by congestion (same data)</div>` +
+    [['Bubble sort', b, 'var(--red)', 'O(n²)'], ['Merge sort', m, 'var(--blue)', 'O(n log n)']].map(([l, v, c, o]) => `<div class="bar"><b>${l}</b><div><i style="width:${Math.max(.8, v / b * 100)}%;background:${c}"></i></div><span>${fmt(v)}</span></div>`).join('') +
+    `<div style="font-weight:700">Merge sort needed ${(b / m).toFixed(0)}× fewer comparisons than bubble sort.</div>`;
+}
+function newRec() {
+  const sid = $('#inSensor').value, a = SENSORS.find(x => x[1] === sid), cong = Math.min(100, Math.max(0, parseInt($('#inCong').value, 10) || 0)), d = new Date(), p = x => String(x).padStart(2, '0');
+  return { rid: nextId(), sid, district: a[2], inter: a[3], type: D.types[a[4]], time: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`, veh: Math.round(cong * 4.5), spd: +(70 * (1 - cong / 100) + 5).toFixed(1), cong, inc: $('#inInc').value };
+}
+const chainRender = s => { $('#msView').hidden = true; renderChain(s.v); };
+function insertOp(where) {
+  const r = newRec(), before = view(), steps = [];
+  if (where === 'head') {
+    steps.push({ ln: 'node = Node(data)', msg: `Create node ${r.rid} (${r.inter}, ${r.cong}%).`, v: { ...before, ghost: { rec: r, after: -1 } } });
+    steps.push({ ln: 'node.next = self.head', msg: 'node.next = head: the new node points at the old head.', v: { ...before, ghost: { rec: r, after: -1 } } });
+    ll.insertHead(r); steps.push({ ln: 'self.head = node', msg: `head = node: ${r.rid} is the new HEAD. Nothing else moves, so this is O(1).`, v: view({ hi: 0 }) });
+    steps.push({ ln: 'self.size += 1', msg: `size = ${fmt(ll.size)}.`, v: view({ hi: 0 }) });
+    P1.load('SensorLinkedList.insert_at_beginning', steps, chainRender);
+  } else if (where === 'end') {
+    steps.push({ ln: 'node = Node(data)', msg: `Create node ${r.rid}.`, v: { ...before, tailHi: true, tailNew: { rec: r } } });
+    steps.push({ ln: 'self.tail.next = node', msg: 'tail.next = node: no walking needed because we keep a tail pointer.', v: { ...before, tailHi: true, tailNew: { rec: r, linked: true } } });
+    ll.insertEnd(r); steps.push({ ln: ['self.tail = node', 2], msg: `tail = node: ${r.rid} is the new TAIL (enqueue). O(1).`, v: view({ tailHi: true }) });
+    steps.push({ ln: 'self.size += 1', msg: `size = ${fmt(ll.size)}.`, v: view({ tailHi: true }) });
+    P1.load('SensorLinkedList.insert_at_end', steps, chainRender);
+  } else {
+    const pos = Math.max(2, Math.min(ll.size, parseInt($('#inPos').value, 10) || 2));
+    steps.push({ ln: 'if pos <= 1 or self.head is None', msg: `Insert ${r.rid} at position ${pos}. Position is not 1, so walk.`, v: before });
+    steps.push({ ln: 'prev = self.head', msg: 'prev = head', v: { ...before, prev: 0 } });
+    for (let k = 1; k <= pos - 2; k++) steps.push({ ln: 'prev = prev.next', msg: `prev = prev.next → node ${k + 1}` + (k >= 8 ? ' (off screen)' : ''), v: { ...before, prev: Math.min(k, 7) } });
+    const pv = Math.min(pos - 2, 7);
+    steps.push({ ln: 'node.next = prev.next', msg: `node.next = prev.next: ${r.rid} points to the node after prev.`, v: { ...before, prev: pv, ghost: { rec: r, after: pv } } });
+    steps.push({ ln: 'prev.next = node', msg: `prev.next = node: the chain now goes through ${r.rid}.`, v: { ...before, prev: pv, ghost: { rec: r, after: pv, linked: true } } });
+    ll.insertAt(pos, r); steps.push({ ln: 'self.size += 1', msg: `size = ${fmt(ll.size)}. Walking to the position costs O(n).`, v: view({ hi: Math.min(pos - 1, 7) }) });
+    P1.load('SensorLinkedList.insert_at_position', steps, chainRender);
+  }
+  changed(); return P1;
+}
+function deleteOp(where) {
+  const before = view(), steps = [];
+  if (!ll.size) { toast('List is empty'); return P1; }
+  if (where === 'head') {
+    steps.push({ ln: 'removed = self.head', msg: `removed = head (${before.items[0].rid}), the oldest report (dequeue).`, v: { ...before, cut: 0 } });
+    const r = ll.delHead(); steps.push({ ln: 'self.head = removed.next', msg: `head = removed.next. ${r.rid} is gone. O(1).`, v: view({ hi: 0 }) });
+    steps.push({ ln: 'self.size -= 1', msg: `size = ${fmt(ll.size)}.`, v: view() });
+    P1.load('SensorLinkedList.delete_at_beginning', steps, chainRender);
+  } else if (where === 'end') {
+    steps.push({ ln: 'prev = self.head', msg: 'prev = head', v: { ...before, prev: 0 } });
+    steps.push({ ln: 'prev = prev.next', msg: `Walk prev forward ${fmt(ll.size - 2)} times to the second-last node. A singly linked list cannot go backwards: O(n).`, v: { ...before, prevTail: false, prev: null, tailHi: true } });
+    steps.push({ ln: 'removed = self.tail', msg: `removed = tail (${ll.tail.d.rid}).`, v: { ...before, tailCut: true } });
+    const r = ll.delEnd(); steps.push({ ln: 'prev.next = None', msg: 'prev.next = None: cut the last link.', v: view({ tailHi: true }) });
+    steps.push({ ln: 'self.tail = prev', msg: `tail = prev. ${r.rid} removed. size = ${fmt(ll.size)}.`, v: view({ tailHi: true }) });
+    P1.load('SensorLinkedList.delete_at_end', steps, chainRender);
+  } else {
+    const id = $('#delId').value.trim().toUpperCase(), idx = ll.indexOf(id);
+    if (idx <= 0) {
+      if (idx === 0) return deleteOp('head');
+      P1.load('SensorLinkedList.delete_by_id', [{ ln: 'prev = self.head', msg: `Search for ${id}…`, v: { ...before, prev: 0 } }, { ln: '# ID not found', msg: `${id} is not in the list. Nothing deleted.`, v: before }], chainRender);
+      return P1;
+    }
+    steps.push({ ln: 'prev = self.head', msg: `Delete ${id}: start with prev = head.`, v: { ...before, prev: 0 } });
+    for (let k = 1; k <= idx - 1; k++) steps.push({ ln: 'prev = prev.next', msg: `prev.next is not ${id}, so prev = prev.next` + (k >= 8 ? ' (off screen)' : ''), v: { ...before, prev: Math.min(k, 7) } });
+    const pv = Math.min(idx - 1, 7), ci = idx <= 7 ? idx : null;
+    steps.push({ ln: 'removed = prev.next', msg: `Found it: removed = prev.next (${id}).`, v: { ...before, prev: pv, cut: ci } });
+    steps.push({ ln: 'prev.next = removed.next', msg: 'prev.next = removed.next: the chain bypasses the node.', v: { ...before, prev: pv, cut: ci, bypass: true } });
+    ll.delId(id); steps.push({ ln: 'self.size -= 1', msg: `${id} deleted. size = ${fmt(ll.size)}.`, v: view({ hi: Math.min(idx, 7) }) });
+    $('#delId').value = (ll.first(4)[3] || {}).rid || '';
+    P1.load('SensorLinkedList.delete_by_id', steps, chainRender);
+  }
+  changed(); return P1;
+}
+$$('[data-ins]').forEach(b => b.onclick = () => insertOp(b.dataset.ins).play());
+$$('[data-del]').forEach(b => b.onclick = () => deleteOp(b.dataset.del).play());
+const chipRow = (label, arr, cmp = []) => `<div><b>${label}</b>${arr.length ? arr.map(r => `<span class="chip${cmp.includes(r) ? ' cmp' : ''}">${esc(r.rid)} <span style="color:${TR(r.cong)}">${r.cong}%</span></span>`).join('') : '<span class="mute">empty</span>'}</div>`;
+function mergeDemo() {
+  const arr = ll.first(8), steps = [];
+  const ms = (a, depth) => {
+    if (a.length <= 1) return a;
+    const mid = Math.ceil(a.length / 2), L = a.slice(0, mid), R = a.slice(mid);
+    steps.push({ fn: 'SensorLinkedList._merge_sort', ln: 'slow.next = None', msg: `Split ${a.length} nodes at the middle (slow/fast pointers).`, rows: [['Left', L], ['Right', R]] });
+    const l = ms(L, depth + 1), r = ms(R, depth + 1), out = []; let i = 0, j = 0;
+    while (i < l.length && j < r.length) {
+      const take = l[i].cong >= r[j].cong;
+      steps.push({ fn: 'SensorLinkedList._merge', ln: 'if a.data.congestion >= b.data.congestion', msg: `Compare ${l[i].cong}% vs ${r[j].cong}% → take ${take ? l[i].rid : r[j].rid} (higher first).`, rows: [['Left', l.slice(i)], ['Right', r.slice(j)], ['Merged', out.slice()]], cmp: [l[i], r[j]] });
+      out.push(take ? l[i++] : r[j++]);
+    }
+    out.push(...l.slice(i), ...r.slice(j));
+    steps.push({ fn: 'SensorLinkedList._merge', ln: 'tail.next = a if a else b', msg: 'Attach whatever is left. This run is merged.', rows: [['Merged', out]] });
+    return out;
+  };
+  const res = ms(arr, 0);
+  steps.push({ fn: 'SensorLinkedList._merge', ln: 'return dummy.next', msg: `Sorted the first 8 nodes: ${res.map(r => r.cong + '%').join(' ≥ ')}.`, rows: [['Result', res]] });
+  P1.load('SensorLinkedList._merge_sort', steps, s => { $('#msView').hidden = false; $('#msView').innerHTML = s.rows.map(([l, a]) => chipRow(l, a, s.cmp || [])).join(''); });
+  return P1;
+}
+$('#msBtn').onclick = () => mergeDemo().play();
+function sortAll() {
+  const copy = new LL(); for (const r of ll) copy.insertEnd(r);
+  const b = bubbleLL(copy), m = mergeSortLL(ll); sortInfo = { b, m, n: ll.size }; sorted = true; changed(); drawLL();
+  toast('Sorted: most congested first');
+}
+$('#sortBtn').onclick = sortAll;
+$('#llReset').onclick = () => { loadLL(); changed(); drawLL(); toast('Reloaded 540 records'); };
+
+/* ---------- Task 2: tree + BST ---------- */
+let tree, bst;
+function buildTree() {
+  const root = { name: 'Shah Alam City', level: 'City', kids: [], read: [], inc: 0, parent: null }, order = [];
+  const child = (p, name, level) => { let c = p.kids.find(k => k.name === name); if (!c) { c = { name, level, kids: [], read: [], inc: 0, parent: p }; p.kids.push(c); } return c; };
+  for (const r of ll) { const d = child(root, r.district, 'District'), j = child(d, r.inter, 'Intersection'), s = child(j, r.sid, 'Sensor');
+    if (!s.read.length) order.push(s); s.read.push(r.cong); if (r.inc !== 'None') s.inc++; }
+  root.kids.sort((a, b) => +a.name.split(' ')[1] - +b.name.split(' ')[1]);
+  for (const d of root.kids) { for (const j of d.kids) j.kids.sort((a, b) => a.name < b.name ? -1 : 1); d.kids.sort((a, b) => a.kids[0].name < b.kids[0].name ? -1 : 1); }
+  const roll = n => { n.kids.forEach(roll); if (n.kids.length) { n.read = n.kids.flatMap(k => k.read); n.inc = n.kids.reduce((s, k) => s + k.inc, 0); } n.avg = n.read.length ? n.read.reduce((a, b) => a + b, 0) / n.read.length : 0; };
+  roll(root); tree = root; bst = null;
+  for (const s of order) { const nn = { key: s.name, s, l: null, r: null }; if (!bst) { bst = nn; continue; } let c = bst;
+    while (true) { if (s.name < c.key) { if (!c.l) { c.l = nn; break; } c = c.l; } else { if (!c.r) { c.r = nn; break; } c = c.r; } } }
+}
+const pre = (n, o = []) => { o.push(n); n.kids.forEach(k => pre(k, o)); return o; };
+const post = (n, o = []) => { n.kids.forEach(k => post(k, o)); o.push(n); return o; };
+const lvl = r => { const o = [], q = [r]; while (q.length) { const n = q.shift(); o.push(n); q.push(...n.kids); } return o; };
+const pathOf = n => { const p = []; while (n) { p.unshift(n); n = n.parent; } return p; };
+const inorder = (n, o = []) => { if (n) { inorder(n.l, o); o.push(n); inorder(n.r, o); } return o; };
+const height = n => n ? 1 + Math.max(height(n.l), height(n.r)) : 0;
+const ink = () => getComputedStyle(document.body).color;
+function drawTree(st = {}) {
+  const seen = st.seen || new Set(), path = st.path || new Set(), cur = st.cur;
+  const svg = $('#treeSvg'), W = Math.max(780, svg.clientWidth || 780), ints = tree.kids.flatMap(d => d.kids), RH = 30, H = ints.length * RH + 34;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = H + 'px';
+  const X = { District: W * .2, Intersection: W * .45, Sensor: W * .82 }, pos = new Map();
+  ints.forEach((j, i) => { pos.set(j, [X.Intersection, 22 + i * RH]); j.kids.forEach((s, k) => pos.set(s, [X.Sensor + k * 24, 22 + i * RH])); });
+  tree.kids.forEach(d => pos.set(d, [X.District, d.kids.reduce((a, j) => a + pos.get(j)[1], 0) / d.kids.length]));
+  pos.set(tree, [18, tree.kids.reduce((a, d) => a + pos.get(d)[1], 0) / tree.kids.length]);
+  let h = '';
+  for (const [n, [x, y]] of pos) for (const k of n.kids) { const [x2, y2] = pos.get(k), on = (seen.has(k) && seen.has(n)) || (path.has(k) && path.has(n));
+    h += `<path d="M${x} ${y}C${(x + x2) / 2} ${y} ${(x + x2) / 2} ${y2} ${x2} ${y2}" fill="none" stroke="${on ? 'var(--amber)' : 'var(--line)'}" stroke-width="${on ? 5 : 2.5}"/>`; }
+  for (const [n, [x, y]] of pos) {
+    const r = n.level === 'Sensor' ? 6 : n.level === 'City' ? 12 : 9, on = seen.has(n) || path.has(n);
+    h += `<circle cx="${x}" cy="${y}" r="${n === cur ? r + 4 : r}" fill="${n === cur ? 'var(--amber)' : on ? 'var(--ink)' : 'var(--bg)'}" stroke="${on || n === cur ? 'var(--ink)' : TR(n.avg)}" stroke-width="${n.level === 'Sensor' ? 3 : 4}"><title>${esc(n.name)} · avg ${n.avg.toFixed(1)}% · incidents ${n.inc}</title></circle>`;
+    if (n.level !== 'Sensor') h += `<text x="${x + r + 7}" y="${y + 5}" font-size="14" font-weight="${on || n === cur ? 800 : 600}" fill="var(--ink)" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">${esc(n.name)} <tspan fill="${TR(n.avg)}" font-weight="800">${n.avg.toFixed(0)}%</tspan></text>`;
+  }
+  h += `<text x="${X.Sensor - 4}" y="${H - 6}" font-size="13" fill="var(--mute)">CAM · LOOP · RAD sensors</text>`;
+  svg.innerHTML = h;
+  $('#treeInfo').textContent = `${lvl(tree).length} nodes built from the ${fmt(ll.size)} linked-list records. Ring colour is each node's average congestion, computed bottom-up with a post-order roll-up. City average ${tree.avg.toFixed(1)}%.`;
+}
+const treeRender = s => drawTree(s);
+function travOp(t) {
+  const order = t === 'pre' ? pre(tree) : t === 'post' ? post(tree) : lvl(tree), seen = new Set(), steps = [];
+  const key = { pre: 'ZoneTree.preorder', post: 'ZoneTree.postorder', level: 'ZoneTree.level_order' }[t];
+  const ln = { pre: 'out.append(node)', post: 'out.append(node)', level: 'node = queue.popleft()' }[t];
+  order.forEach((n, i) => { seen.add(n); steps.push({ ln, msg: `Visit ${i + 1}/${order.length}: ${n.name} (${n.level}${n.level !== 'Sensor' ? `, avg ${n.avg.toFixed(0)}%` : ''})`, data: order.slice(Math.max(0, i - 5), i + 1).map(x => x.name).join(' → '), seen: new Set(seen), cur: n }); });
+  P2.load(key, steps, treeRender, { speed: 4 }); return P2;
+}
+$$('[data-trav]').forEach(b => b.onclick = () => travOp(b.dataset.trav).play());
+$('#rebuild').onclick = () => { changed(); toast('Tree rebuilt from the linked list'); };
+function dfsOp() {
+  const q = $('#dfsQ').value.trim().toLowerCase(), stack = [tree], seen = new Set(), steps = []; let found = null;
+  if (!q) return P2;
+  while (stack.length) { const n = stack.pop(); seen.add(n);
+    const hit = n.name.toLowerCase().includes(q);
+    steps.push({ ln: hit ? 'return node, steps' : 'node = stack.pop()', msg: hit ? `Found "${n.name}" after ${seen.size} nodes.` : `Pop ${n.name}: no match, push its ${n.kids.length} children.`, data: `stack (top last): ${stack.slice(-4).map(x => x.name).join(', ') || 'empty'}`, seen: new Set(seen), cur: n });
+    if (hit) { found = n; break; } stack.push(...[...n.kids].reverse()); }
+  if (found) steps.push({ ln: 'return node, steps', msg: `Path: ${pathOf(found).map(x => x.name).join(' → ')}. ${found.level}, average ${found.avg.toFixed(1)}%, ${found.inc} incidents.`, path: new Set(pathOf(found)), cur: found });
+  else steps.push({ ln: 'return None, steps', msg: `No node contains "${q}" (${seen.size} visited).`, seen });
+  P2.load('ZoneTree.search', steps, treeRender, { speed: 4 }); return P2;
+}
+$('#dfsBtn').onclick = () => dfsOp().play();
+function drawBottle() {
+  const t = +$('#th').value; $('#thV').textContent = t;
+  const list = lvl(tree).filter(n => n.level === 'Intersection' && n.avg >= t).sort((a, b) => b.avg - a.avg);
+  $('#bnOut').innerHTML = `<div class="mute" style="font-size:14px;margin-bottom:6px">${list.length} intersection(s)</div>` + list.map(n => `<div class="bn"><div><i style="width:${n.avg}%"></i><span>${esc(n.parent.name)} → ${esc(n.name)}</span></div><b class="mono">${n.avg.toFixed(1)}%</b></div>`).join('');
+}
+$('#th').oninput = drawBottle;
+function drawBST(st = {}) {
+  const path = st.path || [], lit = st.lit || new Set(), found = st.found;
+  const svg = $('#bstSvg'), W = Math.max(540, svg.clientWidth || 540), io = inorder(bst), ht = height(bst), H = ht * 32 + 26;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = H + 'px';
+  const P = new Map(), dx = (W - 30) / Math.max(1, io.length - 1);
+  const place = (n, d) => { if (!n) return; P.set(n, [15 + io.indexOf(n) * dx, 14 + d * 32]); place(n.l, d + 1); place(n.r, d + 1); }; place(bst, 0);
+  const ps = new Set(path); let h = '';
+  for (const [n, [x, y]] of P) for (const c of [n.l, n.r]) if (c) { const [x2, y2] = P.get(c), on = ps.has(n) && ps.has(c); h += `<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" stroke="${on ? 'var(--amber)' : 'var(--line)'}" stroke-width="${on ? 5 : 2}"/>`; }
+  for (const [n, [x, y]] of P) { const on = ps.has(n) || lit.has(n);
+    h += `<circle cx="${x}" cy="${y}" r="${on || n === found ? 7 : 5}" fill="${n === found ? 'var(--green)' : on ? 'var(--ink)' : 'var(--bg)'}" stroke="var(--ink)" stroke-width="2"><title>${esc(n.key)}</title></circle>`; }
+  path.forEach(n => { const [x, y] = P.get(n); h += `<text x="${x + 10}" y="${y - 6}" font-size="13" font-weight="700" fill="var(--ink)" style="paint-order:stroke;stroke:var(--bg);stroke-width:4px">${esc(n.key)}</text>`; });
+  svg.innerHTML = h;
+  $('#bstInfo').textContent = `${io.length} sensors inserted in arrival order. Height ${ht}: a balanced tree would be ${Math.ceil(Math.log2(io.length + 1))}, inserting sorted IDs would give ${io.length}.`;
+}
+function bstOp() {
+  const key = $('#bstQ').value.trim().toUpperCase(), steps = [], path = []; let c = bst, found = null;
+  while (c) { path.push(c);
+    if (key === c.key) { found = c; steps.push({ ln: 'return cur, steps', msg: `${key} == ${c.key}: found in ${path.length} comparisons.`, path: path.slice(), found: c }); break; }
+    steps.push({ ln: 'cur = cur.left if key < cur.key else cur.right', msg: `${key} ${key < c.key ? '<' : '>'} ${c.key} → go ${key < c.key ? 'left' : 'right'}.`, path: path.slice() });
+    c = key < c.key ? c.l : c.r; }
+  if (found) steps.push({ ln: 'return cur, steps', msg: `${pathOf(found.s).map(x => x.name).join(' → ')} · ${found.s.read.length} readings, average ${found.s.avg.toFixed(1)}%.`, path: path.slice(), found });
+  else steps.push({ ln: 'return None, steps', msg: `${key} is not in the tree (${path.length} comparisons).`, path: path.slice() });
+  P2.load('SensorBST.search', steps, drawBST, { speed: 1 }); return P2;
+}
+$('#bstBtn').onclick = () => bstOp().play();
+$('#inBtn').onclick = () => { const io = inorder(bst), lit = new Set(), steps = io.map((n, i) => { lit.add(n); return { ln: 'out.append(node)', msg: `In-order ${i + 1}/${io.length}: ${n.key}`, data: 'Left, node, right gives the sensor IDs in sorted order', lit: new Set(lit) }; });
+  P2.load('SensorBST.inorder', steps, drawBST, { speed: 10 }).play(); };
+
+/* ---------- Task 3: graph on a map ---------- */
+const NODES = D.nodes.map(n => n.n), NP = Object.fromEntries(D.nodes.map(n => [n.n, n]));
+const ek = (a, b) => a < b ? a + '|' + b : b + '|' + a;
+const EDGES = D.roads.map(([a, b, km, sp]) => ({ a, b, km, sp, open: true, k: ek(a, b) })), EM = Object.fromEntries(EDGES.map(e => [e.k, e]));
+const G = Object.fromEntries(NODES.map(n => [n, []])); EDGES.forEach(e => { G[e.a].push(e.b); G[e.b].push(e.a); });
+const short = n => n.replace('Seksyen ', 'S').replace(' Junction', ' Jct');
+let cong = {};
+const graphCong = () => { const t = {}; for (const r of ll) { const v = t[r.inter] || [0, 0]; v[0] += r.cong; v[1]++; t[r.inter] = v; } cong = Object.fromEntries(NODES.map(n => [n, t[n] ? t[n][0] / t[n][1] : 0])); };
+const open = n => G[n].filter(m => EM[ek(n, m)].open);
+const tt = (a, b) => { const e = EM[ek(a, b)]; return e.km / e.sp * 60 * (1 + (cong[a] + cong[b]) / 200); };
+const kmOf = p => p.slice(1).reduce((s, n, i) => s + EM[ek(p[i], n)].km, 0);
+const allKm = EDGES.reduce((s, e) => s + e.km, 0);
+const HWY = new Set(EDGES.filter(e => e.a.includes('Federal') || e.b.includes('Federal')).map(e => e.k));
+let mapState = {};
+function drawMap(svg, st = {}, interactive = false) {
+  const nodes = st.nodes || new Set(), edges = st.edges || new Set(), col = st.col || 'var(--blue)';
+  let h = `<rect width="1140" height="600" fill="var(--land)"/>
+    <ellipse cx="640" cy="482" rx="62" ry="26" fill="var(--water)"/><ellipse cx="450" cy="150" rx="60" ry="32" fill="var(--park)"/>
+    <text x="1128" y="24" text-anchor="end" font-size="13" fill="var(--mute)">${st.col ? 'Traffic colours hidden while an algorithm runs' : 'Road colour = average congestion · schematic, not to scale'}</text>`;
+  for (const e of EDGES) { const A = NP[e.a], B = NP[e.b], w = HWY.has(e.k) ? 18 : 14;
+    h += `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="var(--casing)" stroke-width="${w}" stroke-linecap="round"/>`; }
+  for (const e of EDGES) { const A = NP[e.a], B = NP[e.b], c = (cong[e.a] + cong[e.b]) / 2, w = HWY.has(e.k) ? 12 : 8;
+    h += `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="${e.open && !st.col ? TR(c) : 'var(--road)'}" stroke-width="${w}" stroke-linecap="round" ${e.open ? '' : 'stroke-dasharray="4 8"'} opacity="${e.open ? .85 : 1}"/>`; }
+  for (const e of EDGES) if (edges.has(e.k) || st.cand === e.k || st.bad === e.k) { const A = NP[e.a], B = NP[e.b];
+    const c = st.bad === e.k ? 'var(--red)' : st.cand === e.k && !edges.has(e.k) ? 'var(--ink)' : col;
+    h += `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="${c}" stroke-width="${st.route && st.route.includes(e.k) ? 11 : 7}" stroke-linecap="round" ${st.cand === e.k && !edges.has(e.k) ? 'stroke-dasharray="10 8"' : ''}/>`; }
+  for (const e of EDGES) if (!e.open) { const x = (NP[e.a].x + NP[e.b].x) / 2, y = (NP[e.a].y + NP[e.b].y) / 2;
+    h += `<g transform="translate(${x - 17} ${y - 9})"><rect width="34" height="18" rx="3" fill="#fff" stroke="var(--red)" stroke-width="2"/><path d="M4 16L12 2M13 16L21 2M22 16L30 2" stroke="var(--red)" stroke-width="4"/></g>`; }
+  if (interactive) for (const e of EDGES) { const A = NP[e.a], B = NP[e.b];
+    h += `<line class="road" data-k="${esc(e.k)}" x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="transparent" stroke-width="24"><title>${esc(e.a)} – ${esc(e.b)} · ${e.km} km · ${e.sp} km/h · ${tt(e.a, e.b).toFixed(1)} min now${e.open ? '' : ' · CLOSED'} (click to ${e.open ? 'close' : 'reopen'})</title></line>`; }
+  for (const n of D.nodes) { const on = nodes.has(n.n), cur = st.cur === n.n;
+    const [dx, dy, an] = { n: [0, -22, 'middle'], s: [0, 32, 'middle'], e: [20, 6, 'start'], w: [-20, 6, 'end'] }[n.p];
+    if (n.n === 'Hospital Shah Alam') h += `<rect x="${n.x - 15}" y="${n.y - 15}" width="30" height="30" rx="7" fill="var(--red)" stroke="var(--bg)" stroke-width="3"/><path d="M${n.x - 8} ${n.y}h16M${n.x} ${n.y - 8}v16" stroke="#fff" stroke-width="5"/>`;
+    else if (n.n === 'Fire & Rescue Station') h += `<rect x="${n.x - 15}" y="${n.y - 15}" width="30" height="30" rx="7" fill="#c2410c" stroke="var(--bg)" stroke-width="3"/><path d="M${n.x} ${n.y - 9}c6 6 7 10 2 15c3-5-1-7-2-9c-1 2-5 4-2 9c-5-5-4-9 2-15z" fill="#fff"/>`;
+    else h += `<circle cx="${n.x}" cy="${n.y}" r="${cur ? 14 : 10}" fill="${cur ? 'var(--amber)' : on ? col : 'var(--bg)'}" stroke="var(--ink)" stroke-width="3.5"/>`;
+    h += `<text x="${n.x + dx}" y="${n.y + dy}" text-anchor="${an}" font-size="15" font-weight="${on || cur ? 800 : 600}" fill="var(--ink)" style="paint-order:stroke;stroke:var(--land);stroke-width:5px;stroke-linejoin:round">${esc(n.n)}</text>`; }
+  h += '<g id="amb"></g>';
+  svg.innerHTML = h;
+}
+const drawMain = (st = mapState) => { mapState = st; drawMap($('#map'), st, true); };
+$('#map').addEventListener('click', e => { const r = e.target.closest('.road'); if (!r) return; const ed = EM[r.dataset.k]; ed.open = !ed.open; stopAmb(); drawMain({}); toast(`${ed.a} – ${ed.b} ${ed.open ? 'reopened' : 'CLOSED'}`); figures(); });
+const mapRender = s => { stopAmb(); drawMain(s); };
+
+function bfsSteps(s, g) {
+  const par = { [s]: null }, q = [s], N = new Set([s]), E = new Set(), steps = [];
+  const snap = x => ({ nodes: new Set(N), edges: new Set(E), col: 'var(--blue)', ...x });
+  steps.push(snap({ ln: 'parent = {start: None}', msg: `BFS from ${s}. Queue holds the start.`, data: `queue: [${short(s)}]` }));
+  while (q.length) { const n = q.shift();
+    steps.push(snap({ ln: 'node = queue.popleft()', cur: n, msg: `Dequeue ${n}.`, data: `queue: [${q.map(short).join(', ')}]` }));
+    if (n === g) { steps.push(snap({ ln: 'if node == goal', cur: n, msg: `Reached ${g}. Stop searching.` })); break; }
+    for (const m of open(n)) if (!(m in par)) { par[m] = n; q.push(m); N.add(m); E.add(ek(n, m));
+      steps.push(snap({ ln: 'queue.append(nb)', cur: n, cand: ek(n, m), msg: `${m} is new: parent = ${n}, enqueue it.`, data: `queue: [${q.map(short).join(', ')}]` })); } }
+  if (!(g in par)) { steps.push(snap({ ln: 'return None, order', msg: `NO ROUTE to ${g}: closed roads cut it off. (${N.size} intersections reachable.)` })); return { steps, path: null }; }
+  const p = []; for (let n = g; n !== null; n = par[n]) p.unshift(n);
+  const R = p.slice(1).map((n, i) => ek(p[i], n));
+  steps.push({ ln: 'return path[::-1], order', nodes: new Set(p), edges: new Set(R), route: R, col: 'var(--blue)', msg: `Route available with the fewest intersections: ${p.length - 1} roads, ${kmOf(p).toFixed(1)} km.`, data: p.join(' → ') });
+  return { steps, path: p };
+}
+function dfsSteps(s) {
+  const seen = new Set(), st = [s], N = new Set(), E = new Set(), par = {}, steps = [];
+  while (st.length) { const n = st.pop(); if (seen.has(n)) continue; seen.add(n); N.add(n); if (par[n]) E.add(ek(par[n], n));
+    const add = [...open(n)].reverse().filter(m => !seen.has(m)); add.forEach(m => { st.push(m); par[m] = n; });
+    steps.push({ ln: 'visited.add(node)', nodes: new Set(N), edges: new Set(E), cur: n, col: 'var(--blue)', msg: `Pop ${n}, mark visited, push ${add.length} neighbour(s).`, data: `stack (top last): [${st.slice(-5).map(short).join(', ')}]` }); }
+  const cut = NODES.filter(n => !seen.has(n));
+  steps.push({ ln: 'return order', nodes: N, edges: E, col: 'var(--blue)', msg: cut.length ? `${seen.size} of ${NODES.length} reachable. Cut off: ${cut.join(', ')}.` : `All ${NODES.length} intersections are reachable from ${s}.` });
+  return steps;
+}
+function dijSteps(s, g) {
+  const dist = Object.fromEntries(NODES.map(n => [n, Infinity])), prev = {}, done = new Set(), E = new Set(), steps = []; dist[s] = 0; let pq = [[0, s]];
+  const heap = () => [...pq].sort((a, b) => a[0] - b[0]).slice(0, 4).map(([d, n]) => `${short(n)} ${d.toFixed(1)}`).join(', ');
+  const snap = x => ({ nodes: new Set(done), edges: new Set(E), col: 'var(--red)', ...x });
+  steps.push(snap({ ln: 'dist[start] = 0', msg: `Dijkstra from ${s}. Every other intersection starts at ∞ minutes.`, data: `heap: [${heap()}]` }));
+  while (pq.length) { pq.sort((a, b) => a[0] - b[0]); const [d, u] = pq.shift(); if (done.has(u)) continue; done.add(u); if (prev[u]) E.add(ek(prev[u], u));
+    steps.push(snap({ ln: 'd, node = heapq.heappop(pq)', cur: u, msg: `Greedy choice: pop ${u}, the closest unvisited (${d.toFixed(1)} min).`, data: `heap: [${heap()}]` }));
+    if (u === g) break;
+    for (const v of open(u)) { const t = d + tt(u, v), better = t < dist[v], old = dist[v];
+      if (better) { dist[v] = t; prev[v] = u; pq.push([t, v]); }
+      if (!done.has(v)) steps.push(snap({ ln: better ? 'dist[nb] = new_d' : 'if new_d < dist[nb]', cur: u, cand: ek(u, v), msg: better ? `Relax ${v}: ${old === Infinity ? '∞' : old.toFixed(1)} → ${t.toFixed(1)} min via ${u}.` : `${v} via ${u} = ${t.toFixed(1)} min, not better than ${old.toFixed(1)}.`, data: `heap: [${heap()}]` })); } }
+  if (dist[g] === Infinity) { steps.push(snap({ ln: 'return None, None', msg: 'No open route. Reopen a road or use the other base.' })); return { steps, path: null }; }
+  const p = []; for (let n = g; n; n = prev[n]) p.unshift(n); const R = p.slice(1).map((n, i) => ek(p[i], n));
+  steps.push({ ln: 'return path[::-1], dist[goal]', nodes: new Set(p), edges: new Set(R), route: R, col: 'var(--red)', msg: `Fastest route: ${dist[g].toFixed(1)} min, ${kmOf(p).toFixed(1)} km. Dispatching…`, data: p.join(' → ') });
+  return { steps, path: p, min: dist[g] };
+}
+function primSteps(s) {
+  const inT = new Set([s]), E = new Set(), steps = []; let pq = G[s].map(m => [EM[ek(s, m)].km, s, m]), tot = 0;
+  steps.push({ ln: 'in_tree, mst = {start}, []', nodes: new Set(inT), edges: new Set(), col: 'var(--green)', msg: `Prim starts the cable network at ${s}.` });
+  while (pq.length && inT.size < NODES.length) { pq.sort((x, y) => x[0] - y[0]); const [km, a, b] = pq.shift();
+    if (inT.has(b)) { steps.push({ ln: 'if b in in_tree', nodes: new Set(inT), edges: new Set(E), bad: ek(a, b), col: 'var(--green)', msg: `${a} – ${b} (${km} km): ${b} is already connected, skip.` }); continue; }
+    inT.add(b); E.add(ek(a, b)); tot += km; for (const m of G[b]) if (!inT.has(m)) pq.push([EM[ek(b, m)].km, b, m]);
+    steps.push({ ln: 'mst.append((a, b, km))', nodes: new Set(inT), edges: new Set(E), cur: b, col: 'var(--green)', msg: `Shortest cable leaving the tree: ${a} – ${b} (${km} km).`, data: `${E.size} links · ${tot.toFixed(1)} km so far` }); }
+  steps.push({ ln: 'return mst', nodes: new Set(inT), edges: E, col: 'var(--green)', msg: `Minimum spanning tree: ${E.size} links, ${tot.toFixed(1)} km of fibre (cabling every road = ${allKm.toFixed(1)} km).` });
+  return steps;
+}
+function kruSteps() {
+  const es = [...EDGES].sort((x, y) => x.km - y.km || (x.k < y.k ? -1 : 1)), par = Object.fromEntries(NODES.map(n => [n, n])), E = new Set(), N = new Set(), steps = []; let tot = 0;
+  const find = x => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+  steps.push({ ln: 'edges = sorted(', col: 'var(--amber)', msg: `Kruskal sorts all ${EDGES.length} roads by length. Each intersection is its own set.`, data: es.slice(0, 5).map(e => `${e.km} km`).join(', ') + ' …' });
+  for (const e of es) { if (E.size === NODES.length - 1) break; const ra = find(e.a), rb = find(e.b);
+    if (ra !== rb) { par[ra] = rb; E.add(e.k); N.add(e.a); N.add(e.b); tot += e.km;
+      steps.push({ ln: 'mst.append((a, b, km))', nodes: new Set(N), edges: new Set(E), cand: e.k, col: 'var(--amber)', msg: `${e.a} – ${e.b} (${e.km} km): different sets, add and union.`, data: `${E.size} links · ${tot.toFixed(1)} km` }); }
+    else steps.push({ ln: 'if ra != rb', nodes: new Set(N), edges: new Set(E), bad: e.k, col: 'var(--amber)', msg: `${e.a} – ${e.b} (${e.km} km): same set, would make a cycle, skip.` }); }
+  steps.push({ ln: 'return mst', nodes: N, edges: E, col: 'var(--amber)', msg: `${E.size} links, ${tot.toFixed(1)} km. Same total as Prim.` });
+  return steps;
+}
+/* ambulance */
+let ambRaf = null;
+const stopAmb = () => { cancelAnimationFrame(ambRaf); ambRaf = null; $('#clock').hidden = true; };
+function dispatch(path, total) {
+  stopAmb(); const fire = path[0] === 'Fire & Rescue Station', segs = path.slice(1).map((n, i) => ({ a: NP[path[i]], b: NP[n], t: tt(path[i], n) }));
+  const ms = RM ? 1 : Math.max(3500, total * 550); const t0 = performance.now(); const clock = $('#clock'); clock.hidden = false;
+  return new Promise(res => {
+    const frame = now => {
+      const f = Math.min(1, (now - t0) / ms), want = f * total; let acc = 0, s = segs[segs.length - 1], u = 1;
+      for (const g of segs) { if (acc + g.t >= want) { s = g; u = (want - acc) / g.t; break; } acc += g.t; }
+      const x = s.a.x + (s.b.x - s.a.x) * u, y = s.a.y + (s.b.y - s.a.y) * u, ang = Math.atan2(s.b.y - s.a.y, s.b.x - s.a.x) * 180 / Math.PI;
+      const flip = Math.abs(ang) > 90 ? ' scale(1,-1)' : '';
+      const amb = $('#map #amb');
+      if (amb) amb.innerHTML = `<g transform="translate(${x} ${y}) rotate(${ang})${flip}"><rect x="-22" y="-12" width="44" height="24" rx="5" fill="${fire ? '#c2410c' : '#fff'}" stroke="var(--ink)" stroke-width="2.5"/><rect x="10" y="-10" width="10" height="20" rx="2" fill="${fire ? '#7c2d12' : '#bfe3ee'}"/>
+        ${fire ? '' : '<path d="M-12 0h12M-6 -6v12" stroke="#e6261f" stroke-width="4"/>'}<rect class="siren" x="-6" y="-16" width="12" height="5" rx="2" fill="#0a5cff"/></g>`;
+      clock.textContent = `${fire ? 'Fire engine' : 'Ambulance'} · ${want.toFixed(1)} / ${total.toFixed(1)} min`;
+      if (f < 1) ambRaf = requestAnimationFrame(frame); else { clock.textContent = `Arrived in ${total.toFixed(1)} min`; res(); }
+    };
+    ambRaf = requestAnimationFrame(frame);
+  });
+}
+let lastRoute = null;
+function algOp(a) {
+  const s = $('#gFrom').value, g = $('#gTo').value; P3.amb = null;
+  if (a === 'bfs') { const r = bfsSteps(s, g); P3.load('RoadGraph.bfs', r.steps, mapRender, { speed: 2 }); }
+  if (a === 'dfs') P3.load('RoadGraph.dfs', dfsSteps(s), mapRender, { speed: 2 });
+  if (a === 'dij') { const r = dijSteps(s, g); if (r.path) lastRoute = { s, g, path: r.path, min: r.min };
+    P3.load('RoadGraph.dijkstra', r.steps, mapRender, { speed: 4, onEnd: () => { if (r.path) P3.amb = dispatch(r.path, r.min); } }); }
+  if (a === 'prim') P3.load('RoadGraph.prim', primSteps(NODES[0]), mapRender, { speed: 4 });
+  if (a === 'kru') P3.load('RoadGraph.kruskal', kruSteps(), mapRender, { speed: 4 });
+  return P3;
+}
+$$('[data-alg]').forEach(b => b.onclick = () => algOp(b.dataset.alg).play());
+$('#gReset').onclick = () => { EDGES.forEach(e => e.open = true); stopAmb(); drawMain({}); figures(); toast('All roads reopened'); };
+const nodeOpts = NODES.map(n => `<option>${esc(n)}</option>`).join(''); $('#gFrom').innerHTML = nodeOpts; $('#gTo').innerHTML = nodeOpts;
+$('#gFrom').value = 'Fire & Rescue Station'; $('#gTo').value = 'Seksyen 2 Roundabout';
+function drawChips() {
+  const seen = new Set(), list = [];
+  for (const r of ll) if ((r.inc === 'Accident' || r.inc === 'Flash Flood') && !seen.has(r.inter)) { seen.add(r.inter); list.push(r); if (list.length === 6) break; }
+  $('#incChips').innerHTML = list.map(r => `<button data-to="${esc(r.inter)}">${esc(r.inc)} · ${esc(r.inter)}</button>`).join('');
+}
+$('#incChips').onclick = e => { const b = e.target.closest('[data-to]'); if (b) { $('#gTo').value = b.dataset.to; toast(`Destination: ${b.dataset.to}`); } };
+
+/* ---------- shared ---------- */
+const kruTotal = () => { const es = [...EDGES].sort((x, y) => x.km - y.km), par = Object.fromEntries(NODES.map(n => [n, n])); let t = 0, c = 0;
+  const f = x => { while (par[x] !== x) x = par[x]; return x; }; for (const e of es) { const a = f(e.a), b = f(e.b); if (a !== b) { par[a] = b; t += e.km; c++; } } return t; };
+function figures() {
+  const bn = lvl(tree).filter(x => x.level === 'Intersection' && x.avg >= 60).length, closed = EDGES.filter(e => !e.open).length;
+  $('#figs').innerHTML = [[fmt(ll.size), 'sensor records in the linked list', 'var(--blue)'], [lvl(tree).length, 'tree nodes, city to sensor', 'var(--amber)'],
+    [bn, 'bottleneck intersections ≥ 60%', 'var(--red)'], [`${NODES.length} · ${EDGES.length - closed}`, 'intersections · open roads', 'var(--green)'], [`${kruTotal().toFixed(1)} km`, `fibre cable instead of ${allKm.toFixed(1)} km`, 'var(--ink)']]
+    .map(([v, l, c]) => `<div><b style="color:${c}">${v}</b><span>${l}</span></div>`).join('');
+  drawMap($('#ovMap'), {});
+}
+function changed() { buildTree(); graphCong(); drawTree(); drawBST(); drawBottle(); drawChips(); figures(); if (!P3.t) drawMain(mapState); }
+function report() {
+  const top = [...ll].sort((a, b) => b.cong - a.cong).slice(0, 5), bn = lvl(tree).filter(x => x.level === 'Intersection' && x.avg >= 60).sort((a, b) => b.avg - a.avg), closed = EDGES.filter(e => !e.open);
+  const r = lastRoute || (() => { const d = dijSteps('Fire & Rescue Station', 'Seksyen 2 Roundabout'); return d.path ? { path: d.path, min: d.min } : null; })(), L = '='.repeat(68);
+  return [L, 'ECE532 SMART CITY TRAFFIC & EMERGENCY ROUTING SYSTEM - OUTPUT REPORT', L, 'Input files     : traffic_sensors.csv, roads.csv', `Logged in       : ${who} (salted SHA-256)`, `Generated       : ${new Date().toLocaleString()}`, '',
+    '[TASK 1: LINKED LIST]', `Nodes in list   : ${ll.size}${sorted ? ' (sorted by congestion, merge sort)' : ''}`, ...(sortInfo ? [`Comparisons     : merge sort ${sortInfo.m}, bubble sort ${sortInfo.b}`] : []),
+    'Top 5 readings  :', ...top.map(x => `  ${x.rid}  ${x.sid.padEnd(12)} ${x.inter.padEnd(28)} ${String(x.cong).padStart(3)}%  ${x.inc}`), '',
+    '[TASK 2: ZONE TREE]', `Tree nodes      : ${lvl(tree).length}, sensor BST height ${height(bst)}`, `City average    : ${tree.avg.toFixed(1)}%`, 'Bottlenecks >=60%:', ...bn.map(x => `  ${x.avg.toFixed(1)}%  ${x.parent.name} -> ${x.name}`), '',
+    '[TASK 3: ROAD GRAPH]', `Graph           : ${NODES.length} intersections, ${EDGES.length} roads, ${closed.length} closed${closed.length ? ': ' + closed.map(e => e.a + ' - ' + e.b).join('; ') : ''}`,
+    r ? `Dijkstra route  : ${r.path.join(' -> ')}\n                  ${r.min.toFixed(1)} min, ${kmOf(r.path).toFixed(1)} km` : 'Dijkstra route  : no open route',
+    `Prim / Kruskal  : ${NODES.length - 1} links, ${kruTotal().toFixed(1)} km fibre (every road ${allKm.toFixed(1)} km)`, L].join('\n');
+}
+$('#copyRep').onclick = async () => { try { await navigator.clipboard.writeText($('#rep').textContent); toast('Report copied'); } catch { const s = getSelection(), rg = document.createRange(); rg.selectNodeContents($('#rep')); s.removeAllRanges(); s.addRange(rg); toast('Selected: press Ctrl/Cmd+C'); } };
+
+const VIEWS = ['overview', 'auth', 'list', 'tree', 'map', 'report'];
+function route() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
+  $$('[data-view]').forEach(s => s.hidden = s.id !== 'v-' + v);
+  $$('#metro a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + v));
+  if (v === 'tree') { drawTree(); drawBST(); }
+  if (v === 'report') $('#rep').textContent = report();
+  if (v === 'auth') { authShow($('#aUser').value.trim(), $('#aPass').value); }
+}
+addEventListener('hashchange', route);
+$$('[data-go]').forEach(b => b.onclick = () => location.hash = b.dataset.go);
+const ro = new ResizeObserver(() => { if (!$('#v-tree').hidden && !P2.t) { P2.steps.length && P2.i >= 0 ? P2.render(P2.steps[P2.i]) : drawTree(); drawBST(); } }); ro.observe($('main'));
+const goView = v => { if (location.hash !== '#' + v) location.hash = v; else route(); return sleep(350); };
+
+/* ---------- guided demo ---------- */
+const setVal = (id, v) => { $(id).value = v; };
+const SCENES = [
+  { v: 'overview', t: 'Introduction', say: () => 'Good morning. Our mini project is a Smart City Traffic and Emergency Vehicle Routing System for Shah Alam, near UiTM. It reads 540 IoT traffic sensor records from 12 intersections in six Seksyen and stores them in three data structures: a linked list, a tree and a graph.', run: async () => { reset(); } },
+  { v: 'auth', t: 'Login with SHA-256', say: () => `Before using the system, the operator logs in. The password is never saved. We add a random salt, hash it with SHA-256 and compare it with the stored hash. Accounts are kept in a hash table of 31 buckets; "admin" goes to bucket ${bucketOf('admin')}.`, run: async () => { setVal('#aUser', 'admin'); setVal('#aPass', 'Admin@532'); authShow('admin', 'Admin@532'); await sleep(900); doLogin(); } },
+  { v: 'list', f: '#chainPanel', t: 'Task 1 · Load 540 records', say: () => `Task 1. All 540 records are loaded from traffic_sensors.csv into a singly linked list with insert at end. Each node holds one reading and a pointer to the next node. The list keeps head, tail and size.`, run: async () => { loadLL(); changed(); drawLL(); P1.load('SensorLinkedList.insert_at_end', [{ ln: 'self.tail.next = node', msg: '540 nodes appended at the tail.', v: view() }], chainRender); } },
+  { v: 'list', f: '#chainPanel', t: 'Task 1 · Insert in the middle', say: () => 'To insert in the middle at position 4, prev starts at the head and walks to node 3. The new node points to prev.next, then prev.next points to the new node. Inserting at the beginning or end is O(1); the middle is O(n) because of the walk.', run: async () => { setVal('#inPos', 4); await insertOp('mid').play(); } },
+  { v: 'list', f: '#chainPanel', t: 'Task 1 · Delete in the middle', say: () => 'To delete a record by its ID, prev walks until prev.next is the target. Then prev.next skips over it, so the node is bypassed and removed.', run: async () => { setVal('#delId', ll.first(3)[2].rid); await deleteOp('mid').play(); } },
+  { v: 'list', f: '#chainPanel', t: 'Task 1 · Delete at the end', say: () => 'Deleting the tail needs a walk to the second-last node, because a singly linked list cannot move backwards. This is why delete at end is O(n).', run: async () => { await deleteOp('end').play(); } },
+  { v: 'list', f: '#chainPanel', t: 'Task 1 · Merge sort', say: () => 'For sorting by congestion we use merge sort. The list is split at the middle with slow and fast pointers, each half is sorted, and the halves are merged by always taking the higher congestion first. Here it is on the first 8 nodes.', run: async () => { P1.r('spd').value = '2'; await mergeDemo().play(); } },
+  { v: 'list', f: '#chainPanel', t: 'Task 1 · Merge sort vs bubble sort', say: () => `We reload the original ${fmt(ll.size)} records and sort them all. Merge sort needs ${fmt(sortInfo.m)} comparisons, while bubble sort needs ${fmt(sortInfo.b)}. That is about ${(sortInfo.b / sortInfo.m).toFixed(0)} times fewer, because merge sort is O(n log n) and bubble sort is O(n squared). The most congested readings are now at the head.`, run: async () => { loadLL(); changed(); sortAll(); } },
+  { v: 'tree', f: '#treeSvg', t: 'Task 2 · Build the tree', say: () => `Task 2 builds a tree from the linked list: Shah Alam City, then 6 Seksyen districts, 12 intersections and 36 sensors, ${lvl(tree).length} nodes in total. A post-order roll-up gives every node its average congestion, shown by the ring colour.`, run: async () => { changed(); drawTree(); } },
+  { v: 'tree', f: '#treeSvg', t: 'Task 2 · Pre-order traversal', say: () => 'Pre-order visits a node before its children, so it lists the city, then each Seksyen with its intersections and sensors. We also have post-order, used for the averages, and level-order using a queue.', run: async () => { await travOp('pre').play(); } },
+  { v: 'tree', f: '#treeSvg', t: 'Task 2 · Searching', say: () => `For searching, DFS finds a location by name and returns its path. The bottleneck search returns every intersection at or above 60 percent: ${bnList().length} of them: ${bnList().map(x => x.name).join(', ')}.`, run: async () => { setVal('#dfsQ', 'i-City'); setVal('#th', 60); drawBottle(); await dfsOp().play(); } },
+  { v: 'tree', f: '#bstSvg', t: 'Task 2 · Binary search tree', say: () => 'Sensors are also stored in a binary search tree keyed by sensor ID. Searching goes left if the key is smaller and right if it is bigger, so S07-J2-CAM is found in a few comparisons instead of checking all 60.', run: async () => { setVal('#bstQ', 'S07-J2-CAM'); await bstOp().play(); } },
+  { v: 'map', f: '.mapwrap', t: 'Task 3 · The road graph', say: () => `Task 3 is the road network: ${NODES.length} intersections as vertices and ${EDGES.length} roads as weighted edges in an adjacency list. Road colour comes from the live congestion in the sensor log.`, run: async () => { EDGES.forEach(e => e.open = true); stopAmb(); drawMain({}); } },
+  { v: 'map', f: '.mapwrap', t: 'Task 3 · BFS route check', say: () => `BFS uses a queue to check if a route exists. It explores level by level, so it returns the route with the fewest intersections. From the Fire & Rescue Station to Seksyen 2 Roundabout that is ${bfsInfo.roads} roads through ${bfsInfo.via}, taking ${bfsInfo.min.toFixed(1)} minutes in today's traffic.`, run: async () => { EDGES.forEach(e => e.open = true); setVal('#gFrom', 'Fire & Rescue Station'); setVal('#gTo', 'Seksyen 2 Roundabout'); const p = bfsSteps('Fire & Rescue Station', 'Seksyen 2 Roundabout').path; bfsInfo = { roads: p.length - 1, via: p.slice(1, -1).join(' and '), min: p.slice(1).reduce((t, n, i) => t + tt(p[i], n), 0) }; await algOp('bfs').play(); } },
+  { v: 'map', f: '.mapwrap', t: 'Task 3 · Dijkstra fastest route', say: () => `Dijkstra is our first greedy method. It always takes the closest unvisited intersection, using travel time with congestion, not just distance. The fire engine reaches Seksyen 2 Roundabout in ${lastRoute.min.toFixed(1)} minutes through ${lastRoute.path.slice(1, -1).join(' and ')}. That is ${lastRoute.path.length - 1} roads instead of ${bfsInfo.roads}, but ${(bfsInfo.min - lastRoute.min).toFixed(1)} minutes faster than the BFS route.`, run: async () => { setVal('#gFrom', 'Fire & Rescue Station'); setVal('#gTo', 'Seksyen 2 Roundabout'); await algOp('dij').play(); await P3.amb; } },
+  { v: 'map', f: '.mapwrap', t: 'Task 3 · Road closed, reroute', say: () => `A new accident is reported at AEON Mall Junction. Normally the ambulance gets there in ${normalAeon.toFixed(1)} minutes through Stadium Shah Alam. But a flash flood has closed the Stadium to AEON road, so Dijkstra skips it and reroutes. The new fastest route takes ${lastRoute ? lastRoute.min.toFixed(1) : '…'} minutes.`, run: async () => { EDGES.forEach(e => e.open = true); setVal('#gFrom', 'Hospital Shah Alam'); setVal('#gTo', 'AEON Mall Junction'); normalAeon = dijSteps('Hospital Shah Alam', 'AEON Mall Junction').min; EM[ek('Stadium Shah Alam', 'AEON Mall Junction')].open = false; stopAmb(); drawMain({}); figures(); await sleep(1200); await algOp('dij').play(); await P3.amb; } },
+  { v: 'map', f: '.mapwrap', t: 'Task 3 · Prim and Kruskal', say: () => `Prim and Kruskal are greedy methods for the cheapest fibre-optic network linking every sensor. Kruskal sorts roads by length and adds each one that does not make a cycle. Both give ${NODES.length - 1} links and ${kruTotal().toFixed(1)} km of cable instead of ${allKm.toFixed(1)} km.`, run: async () => { await algOp('kru').play(); } },
+  { v: 'report', t: 'Output and conclusion', say: () => 'Finally the system writes the output report: the sorted log, the bottlenecks, the emergency route and the cable network. Together the linked list, tree and graph help Shah Alam respond faster to emergencies, cut idling and emissions, and plan the sensor network at lower cost. Thank you.', run: async () => { $('#rep').textContent = report(); } },
+];
+let scene = -1, auto = false, demoRun = 0, normalAeon = 0, bfsInfo = { roads: 0, via: '', min: 0 };
+const bnList = () => lvl(tree).filter(x => x.level === 'Intersection' && x.avg >= 60).sort((a, b) => b.avg - a.avg);
+function reset() { loadLL(); EDGES.forEach(e => e.open = true); lastRoute = null; stopAmb(); mapState = {}; changed(); drawLL(); }
+async function showScene(i) {
+  [P1, P2, P3].forEach(p => p.pause()); stopAmb();
+  scene = Math.max(0, Math.min(SCENES.length - 1, i)); const S = SCENES[scene], my = ++demoRun;
+  $('#dTitle').textContent = `${scene + 1} / ${SCENES.length} · ${S.t}`;
+  $('#dDots').innerHTML = SCENES.map((_, k) => `<i class="${k <= scene ? 'on' : ''}"></i>`).join('');
+  $('#dSay').textContent = '…'; $('#dPrev').disabled = scene === 0; $('#dNext').textContent = scene === SCENES.length - 1 ? 'Finish' : 'Next ▶';
+  await goView(S.v); if (my !== demoRun) return;
+  const fe = S.f && $(S.f); if (fe) fe.scrollIntoView({ block: 'start', behavior: RM ? 'auto' : 'smooth' }); else scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' }); await sleep(300);
+  await S.run(); if (my !== demoRun) return;
+  $('#dSay').textContent = S.say();
+  if (auto && scene < SCENES.length - 1) { await sleep(Math.max(4000, S.say().length * 55)); if (my === demoRun && auto) showScene(scene + 1); }
+}
+function startDemo() { document.body.classList.add('demoing'); $('#demo').hidden = false; reset(); showScene(0); }
+function endDemo() { demoRun++; $('#demo').hidden = true; document.body.classList.remove('demoing'); }
+$('#demoBtn').onclick = startDemo; $('#demoBtn2').onclick = startDemo;
+$('#dNext').onclick = () => scene === SCENES.length - 1 ? endDemo() : showScene(scene + 1);
+$('#dPrev').onclick = () => showScene(scene - 1);
+$('#dExit').onclick = endDemo;
+$('#dAuto').onclick = () => { auto = !auto; $('#dAuto').textContent = `Auto: ${auto ? 'on' : 'off'}`; if (auto) showScene(scene + 1 < SCENES.length ? scene + 1 : scene); };
+addEventListener('keydown', e => { if ($('#demo').hidden || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if (e.key === 'ArrowRight') $('#dNext').click(); if (e.key === 'ArrowLeft' && scene > 0) $('#dPrev').click(); if (e.key === 'Escape') endDemo(); });
+
+loadLL(); changed(); drawLL(); drawMain({}); route();
+showCode($('#authFile'), $('#authCode'), 'AuthSystem.login');
+P1.load('SensorLinkedList.insert_at_position', [{ ln: null, msg: 'Pick an add, delete or sort operation above. It loads here so you can play it or step through it line by line.', v: view() }], chainRender);
+P2.load('ZoneTree.preorder', [{ msg: 'Pick a traversal or search to play it here.' }], s => drawTree(s));
+P3.load('RoadGraph.dijkstra', [{ msg: 'Pick From and To, then run an algorithm. Dijkstra ends with the ambulance driving the route.' }], s => drawMain(s));
+}
+</script>
+</body>
+</html>
